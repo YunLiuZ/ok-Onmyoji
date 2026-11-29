@@ -407,14 +407,18 @@ class BaseBattleTask(BaseOmjTask):
             return False
 
 
-        # 1. OCR 定位屏幕上实际存在的加成文字
+        # 1. 等待加成面板弹出完成再识别（面板有打开动画，点击后立即 OCR 会得到空结果；
+        #    下边界取 0.85，覆盖面板底部行（如经验增加50），且不会扫到页面底部导航栏）
         buff_pattern = '|'.join(selected)
-        results = self.ocr(
+        results = self.wait_ocr(
             match=re.compile(buff_pattern),
-            box=self.box_of_screen(0.29, 0.18, 0.72, 0.68),
+            box=self.box_of_screen(0.29, 0.18, 0.72, 0.85),
+            time_out=5,
         )
         if not results:
             self.log_info("OCR 未检测到任何加成文字")
+            self.sleep(1)
+            self.click_relative(0.32, 0.07)  # 未找到加成也要关闭面板，避免遮挡后续识别
             return True
 
         h = self.frame.shape[0]

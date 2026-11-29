@@ -590,12 +590,44 @@ class BaseOmjTask(BaseTask):
         x, y = (fixed, coord) if axis == 'x' else (coord, fixed)
         self.click_relative(x, y, after_sleep=1)
         self.log_info(f"选择第 {n} 个{label} ({x}, {y})")
+    def click_relative(self, x, y, *args, **kwargs):
+        # 固定坐标点击加入小幅随机偏移，模拟人手（框架为精确像素点击，无随机）
+        x = min(max(x + random.uniform(-0.0035, 0.0035), 0.0), 1.0)
+        y = min(max(y + random.uniform(-0.005, 0.005), 0.0), 1.0)
+        return super().click_relative(x, y, *args, **kwargs)
+
+    def click_box(self, box=None, relative_x=0.5, relative_y=0.5, raise_if_not_found=False,
+                  move_back=False, move=True, down_time=0.01, after_sleep=1):
+        # 框架 relative_with_variance 的方差恒为 ±0.1 像素（int 后等于无随机），
+        # 这里改为在框内 15%~85% 范围真实随机取点
+        if isinstance(box, list):
+            if len(box) > 0:
+                box = box[0]
+        if isinstance(box, str):
+            box = self.get_box_by_name(box)
+        if not box:
+            self.logger.error("click_box box is None")
+            if raise_if_not_found:
+                raise Exception("click_box box is None")
+            return
+        rx = min(max(relative_x + random.uniform(-0.15, 0.15), 0.15), 0.85)
+        ry = min(max(relative_y + random.uniform(-0.15, 0.15), 0.15), 0.85)
+        x, y = int(box.x + box.width * rx), int(box.y + box.height * ry)
+        return self.click(x, y, name=box.name, move_back=move_back, move=move,
+                          down_time=down_time, after_sleep=after_sleep)
+
     def _swipe(self,x:float,y:float,to_x:float,to_y:float,duration:float):
         h, w = self.frame.shape[:2]
+        # 起终点加入随机偏差，滑动时长也微调
+        jx, jy = 0.015, 0.02
+        x += random.uniform(-jx, jx)
+        y += random.uniform(-jy, jy)
+        to_x += random.uniform(-jx, jx)
+        to_y += random.uniform(-jy, jy)
         self.swipe(
             int(x * w), int(y * h),  # 起点像素
             int(to_x * w), int(to_y * h),  # 终点像素
-            duration=duration,
+            duration=duration + random.uniform(-0.04, 0.08),
         )
 
         self.log_info('滑动完成')

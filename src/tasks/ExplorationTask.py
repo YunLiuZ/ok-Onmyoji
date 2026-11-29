@@ -437,15 +437,17 @@ class ExplorationTask(BuffBattleTask):
             hit = self.wait_ocr(match=re.compile('探索|二十八'), time_out=6,
                                 box=self.box_of_screen(0.68, 0.62, 0.93, 0.94),
                                 raise_if_not_found=False)
-            if hit and '二十八' in hit[0].name:
+            # 详情页左上角也有「第二十八章」标题（不在搜索框内），保险起见仍显式优先右下角「探索」
+            target = next((b for b in hit if '探索' in b.name), hit[0] if hit else None)
+            if target is not None and '二十八' in target.name:
                 self.log_info('回到探索页面 困二十八')
-                self.click_box(hit[0], after_sleep=1)
+                self.click_box(target, after_sleep=1)
                 if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
                                        box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                     self.log_info('点击探索')
-            elif hit:
+            elif target is not None:
                 self.log_info('点击探索')
-                self.click_box(hit[0], after_sleep=0.5)
+                self.click_box(target, after_sleep=0.5)
             elif self.Back_Home():
                 self.Exploration_page()
             else:

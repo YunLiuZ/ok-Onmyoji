@@ -485,7 +485,7 @@ class ExplorationTask(BuffBattleTask):
         r = results[0]
         h, w = self.frame.shape[:2]
         self.log_info("探索宝箱可领取，点击")
-        self.click_relative((r.x + r.width / 2) / w, max((r.y - int(r.height * 3.0)) / h, 0.02), after_sleep=0.8)
+        self.click_relative((r.x + r.width / 2) / w, max((r.y - int(r.height * 3.0)) / h, 0.02), after_sleep=1.2)
         # 关闭奖励页面：一次合并匹配领奖按钮（最多等1.5s，避免逐词轮询拖长）；
         # 没有按钮则点一次屏幕中央收尾（领取后的页面点击任意处关闭）
         btn = self.wait_ocr(match=re.compile("开心收下|确定|领取"), box=self.box_of_screen(0.30, 0.35, 0.70, 0.88),

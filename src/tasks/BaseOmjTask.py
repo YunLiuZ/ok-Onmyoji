@@ -550,25 +550,25 @@ class BaseOmjTask(BaseTask):
     
     
     def ocr_and_click(self, match, sleep: float = 0.5,time_out :float =6, box=None, random_click: bool = True,raise_if_not_found=False) -> bool:
-        """OCR 指定区域按优先级模糊匹配文字并点击。返回 True/False。
-        match: str 或 list[str]，内部自动转正则（包含即匹配）。
+        """OCR 指定区域模糊匹配文字并点击。返回 True/False。
+        match: str 或 list[str]，内部合并为单个正则一次扫描（命中任一即点击），
+        避免旧版逐词轮询的多倍等待（N 个词最坏 N×time_out）。
         random_click=True 时在识别框内随机选点点击，False 时点中心。
         """
-        import re
         if isinstance(match, str):
             match = [match]
-        for m in match:
-            results = self.wait_ocr(match=re.compile(m), box=box, threshold=0.7,time_out=time_out,raise_if_not_found=raise_if_not_found)
-            if results:
-                r = results[0]
-                if random_click:
-                    rx = random.uniform(0.15, 0.85)
-                    ry = random.uniform(0.15, 0.85)
-                    self.click_box(r, relative_x=rx, relative_y=ry, after_sleep=sleep)
-                else:
-                    self.click_box(r, after_sleep=sleep)
-                self.log_info(f"OCR '{m}' -> '{r.name}' 并点击")
-                return True
+        results = self.wait_ocr(match=re.compile('|'.join(match)), box=box, threshold=0.7,
+                                time_out=time_out, raise_if_not_found=False)
+        if results:
+            r = results[0]
+            if random_click:
+                rx = random.uniform(0.15, 0.85)
+                ry = random.uniform(0.15, 0.85)
+                self.click_box(r, relative_x=rx, relative_y=ry, after_sleep=sleep)
+            else:
+                self.click_box(r, after_sleep=sleep)
+            self.log_info(f"OCR '{r.name}' 并点击")
+            return True
         return False
 
 

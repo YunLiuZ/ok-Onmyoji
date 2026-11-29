@@ -430,6 +430,7 @@ class ExplorationTask(BuffBattleTask):
             else:
                 return False
 
+        self._claim_explore_chest()
         while self.count <= self.AttackNumber:
             self.sleep(random.uniform(0.8, 1.4))
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
@@ -466,12 +467,39 @@ class ExplorationTask(BuffBattleTask):
             ):
                 return False
             # Boss 战后领取完小纸人奖励，场景会自动退出，无需手动点击左上角关闭
+            self._claim_explore_chest()
 
         if self.ocr_and_click("取消", box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
             self.Back_Home()
             return True
         else:
             return False
+
+    def _claim_explore_chest(self):
+        """领取左下角「宝箱」入口的探索宝箱（章节场景/章节详情/世界地图入口均可领）。
+        冷却中：图标上方显示倒计时牌（如 04:13），跳过；
+        就绪：无倒计时牌，点击后自动领取并弹出奖励页面，需要关闭。"""
+        results = self.wait_ocr(match=re.compile('宝箱'), box=self.box_of_screen(0.0, 0.60, 0.30, 1.0),
+                                time_out=1, raise_if_not_found=False)
+        if not results:
+            return False
+        r = results[0]
+        h, w = self.frame.shape[:2]
+        # 「宝箱」文字上方是图标和倒计时牌，检查该区域有无 HH:MM 倒计时
+        icon_box = self.box_of_screen(max((r.x - 8) / w, 0.0), max((r.y - int(r.height * 3.4)) / h, 0.0),
+                                      min((r.x + r.width + 8) / w, 1.0), min((r.y + int(r.height * 0.3)) / h, 1.0))
+        timer = self.wait_ocr(match=re.compile(r'\d+:\d+'), box=icon_box, time_out=1, raise_if_not_found=False)
+        if timer:
+            self.log_info(f"探索宝箱冷却中({timer[0].name})，跳过领取")
+            return False
+        self.log_info("探索宝箱已就绪，点击领取")
+        self.click_relative((r.x + r.width / 2) / w, max((r.y - int(r.height * 3.0)) / h, 0.02), after_sleep=1.2)
+        # 关闭奖励页面：优先点领奖按钮；没有则点一次屏幕中央收尾（领取后的页面点击任意处关闭）
+        if not self.ocr_and_click(["开心收下", "确定", "领取"], sleep=0.8, time_out=3,
+                                  box=self.box_of_screen(0.30, 0.35, 0.70, 0.88)):
+            self.click_relative(0.5, 0.5, after_sleep=0.6)
+            self.log_info("点击屏幕中央关闭宝箱奖励页面")
+        return True
 
 
 

@@ -1,4 +1,5 @@
 import re
+import random
 
 from src.tasks.BuffBattleTask import BuffBattleTask
 
@@ -159,7 +160,7 @@ class ExplorationTask(BuffBattleTask):
                     self.sleep(3)  # 等等队友
             else:
                 self._swipe(0.88, 0.45, 0.10, 0.45, 0.35)  # 大距离滑动找怪
-                self.sleep(0.5)
+                self.sleep(random.uniform(0.4, 0.8))
                 self.log_info("移动")
         def final_battle():
             if self.wait_click_feature('Exploration_Final_Battle', threshold=0.9,
@@ -176,6 +177,19 @@ class ExplorationTask(BuffBattleTask):
                 self.log_info("最后一次战斗结束")
                 self.count+=1
                 self.trigger_count+=1
+                self.sleep(random.uniform(1.5, 2.6))
+                # 点击小纸人清扫奖励（黄色宝箱图标，点击即自动领取，可能不止一个；
+                # 全部领取完毕或没有小纸人时场景会自动退出，无需手动点击关闭）
+                for i in range(4):
+                    chest_pos = self.wait_feature('Exploration_Finish_Treasure', threshold=0.7,
+                                                  box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
+                                                  raise_if_not_found=False,
+                                                  time_out=6 if i == 0 else 2)
+                    if not chest_pos:
+                        break
+                    self.log_info(f"点击小纸人清扫奖励（第 {i + 1} 个）")
+                    self.click(chest_pos, after_sleep=random.uniform(0.8, 1.4))
+                self.sleep(random.uniform(1.8, 2.8))  # 等待场景自动关闭
                 return True
             else:
                 return False
@@ -262,6 +276,19 @@ class ExplorationTask(BuffBattleTask):
                 self.log_info("最后一次战斗结束")
                 self.count+=1
                 self.trigger_count+=1
+                self.sleep(random.uniform(1.5, 2.6))
+                # 点击小纸人清扫奖励（黄色宝箱图标，点击即自动领取，可能不止一个；
+                # 全部领取完毕或没有小纸人时场景会自动退出，无需手动点击关闭）
+                for i in range(4):
+                    chest_pos = self.wait_feature('Exploration_Finish_Treasure', threshold=0.7,
+                                                  box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
+                                                  raise_if_not_found=False,
+                                                  time_out=6 if i == 0 else 2)
+                    if not chest_pos:
+                        break
+                    self.log_info(f"点击小纸人清扫奖励（第 {i + 1} 个）")
+                    self.click(chest_pos, after_sleep=random.uniform(0.8, 1.4))
+                self.sleep(random.uniform(1.8, 2.8))  # 等待场景自动关闭
                 return True
             else:
                 self.log_info("mei找到了")
@@ -358,7 +385,7 @@ class ExplorationTask(BuffBattleTask):
                         f"第 {self.count} 次战斗结束 总共{self.AttackNumber} 第 {self.trigger_count} 次战斗")
                     self.count += 1
                     self.trigger_count += 1
-                    self.sleep(1)  # 单人模式无需等队友
+                    self.sleep(random.uniform(0.8, 1.6))  # 战后随机停顿
                 else:
                     self.log_info("第一次点到")
                     self.log_info("进入战斗")
@@ -370,10 +397,10 @@ class ExplorationTask(BuffBattleTask):
                         f"第 {self.count} 次战斗结束 总共{self.AttackNumber} 第 {self.trigger_count} 次战斗")
                     self.count += 1
                     self.trigger_count += 1
-                    self.sleep(1)  # 单人模式无需等队友
+                    self.sleep(random.uniform(0.8, 1.6))  # 战后随机停顿
             else:
                 self._swipe(0.88, 0.45, 0.10, 0.45, 0.35)  # 大距离滑动找怪
-                self.sleep(0.5)
+                self.sleep(random.uniform(0.4, 0.8))
                 self.log_info("移动")
 
         def final_battle():
@@ -386,12 +413,25 @@ class ExplorationTask(BuffBattleTask):
                 self.log_info("最后一次战斗结束")
                 self.count += 1
                 self.trigger_count += 1
+                self.sleep(random.uniform(1.5, 2.6))
+                # 点击小纸人清扫奖励（黄色宝箱图标，点击即自动领取，可能不止一个；
+                # 全部领取完毕或没有小纸人时场景会自动退出，无需手动点击关闭）
+                for i in range(4):
+                    chest_pos = self.wait_feature('Exploration_Finish_Treasure', threshold=0.7,
+                                                  box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
+                                                  raise_if_not_found=False,
+                                                  time_out=6 if i == 0 else 2)
+                    if not chest_pos:
+                        break
+                    self.log_info(f"点击小纸人清扫奖励（第 {i + 1} 个）")
+                    self.click(chest_pos, after_sleep=random.uniform(0.8, 1.4))
+                self.sleep(random.uniform(1.8, 2.8))  # 等待场景自动关闭
                 return True
             else:
                 return False
 
         while self.count <= self.AttackNumber:
-            self.sleep(1)
+            self.sleep(random.uniform(0.8, 1.4))
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
                                        box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                 self.log_info('点击探索')
@@ -425,13 +465,7 @@ class ExplorationTask(BuffBattleTask):
                     raise_if_not_found=False,
             ):
                 return False
-
-            if not self.wait_click_feature('Back', threshold=0.7,
-                                           box=self.B('Back'),
-                                           raise_if_not_found=False, time_out=5, after_sleep=1):
-                self.log_warning("找不到Back")
-            if self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62)):
-                self.log_info("点击确认")
+            # Boss 战后领取完小纸人奖励，场景会自动退出，无需手动点击左上角关闭
 
         if self.ocr_and_click("取消", box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
             self.Back_Home()

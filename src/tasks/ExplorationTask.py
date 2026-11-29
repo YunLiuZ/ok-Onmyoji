@@ -159,7 +159,7 @@ class ExplorationTask(BuffBattleTask):
                     self.trigger_count += 1
                     self.sleep(3)  # 等等队友
             else:
-                self._swipe(0.85, 0.45, 0.20, 0.45, 0.5)  # 大距离滑动找怪
+                self._swipe(0.82, 0.45, 0.28, 0.45, 0.5)  # 大距离滑动找怪
                 self.sleep(random.uniform(0.4, 0.8))
                 self.log_info("移动")
         def final_battle():
@@ -399,7 +399,7 @@ class ExplorationTask(BuffBattleTask):
                     self.trigger_count += 1
                     self.sleep(random.uniform(0.8, 1.6))  # 战后随机停顿
             else:
-                self._swipe(0.85, 0.45, 0.20, 0.45, 0.5)  # 大距离滑动找怪
+                self._swipe(0.82, 0.45, 0.28, 0.45, 0.5)  # 大距离滑动找怪
                 self.sleep(random.uniform(0.4, 0.8))
                 self.log_info("移动")
 

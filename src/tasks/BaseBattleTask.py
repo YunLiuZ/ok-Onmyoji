@@ -430,27 +430,45 @@ class BaseBattleTask(BaseOmjTask):
                 self.log_info(f"屏幕上未找到加成文字: {name}")
                 continue
 
-            # 2. 从 OCR y 坐标推算开关盒子位置（x 固定 0.67~0.69，y 与文字对齐）
+            # 2. 开关状态看行内「剩余时间牌」颜色：黄牌=生效中，红牌=未激活。
+            #    牌远大于右侧圆按钮且颜色唯一（红牌rgb≈(190,10,20)、黄牌rgb≈(224,160,0)），
+            #    比按钮颜色可靠（按钮颜色与状态无稳定关联，旧方案会误判并把已开启的加成点关）
             rel_y_top = match.y / h
             rel_y_bot = (match.y + match.height) / h
-            toggle_box = self.box_of_screen(0.67, rel_y_top, 0.69, rel_y_bot)
+            pill_box = self.box_of_screen(0.575, max(rel_y_top - 0.008, 0.0),
+                                          0.70, min(rel_y_bot + 0.008, 1.0))
+            red_ratio = self.calculate_color_percentage(
+                {"b": (0, 70), "g": (0, 75), "r": (140, 245)}, box=pill_box)
+            yellow_ratio = self.calculate_color_percentage(
+                {"b": (0, 120), "g": (136, 215), "r": (195, 255)}, box=pill_box)
+            self.log_info(f"{name} 时间牌颜色: 黄牌比例={yellow_ratio:.2f} 红牌比例={red_ratio:.2f}")
+            is_on = yellow_ratio >= 0.10 and yellow_ratio >= red_ratio
 
-            # 3. 颜色检测：ON=rgb(243,238,193)→BGR(193,238,243) / OFF=rgb(158,155,126)→BGR(126,155,158)
-            on_ratio = self.calculate_color_percentage(
-                {"b": (180, 210), "g": (230, 250), "r": (235, 255)},
-                box=toggle_box,
-            )
-            if on_ratio > 0.2:
+            if is_on:
                 self.log_info(f"{name} 加成已开启")
                 if close:
                     self.click_relative(0.68, (rel_y_top + rel_y_bot) / 2, after_sleep=0.5)
                     self.log_info(f"{name} 加成已关闭")
+                continue
+            if red_ratio < 0.10 and yellow_ratio < 0.10:
+                # 两种颜色都识别不到（面板动画未完成/遮挡严重），宁可不动也不能误关
+                self.log_warning(f"{name} 时间牌颜色无法识别，跳过以免误操作")
+                continue
 
-            else:
-                self.log_info(f"{name} 加成未开启，点击打开")
-                self.click_relative(0.68, (rel_y_top + rel_y_bot) / 2, after_sleep=0.5)
+            # 3. 未开启 -> 点击右侧圆按钮开启，点击后复核牌色，失败再点一次
+            for attempt in range(2):
+                self.click_relative(0.68, (rel_y_top + rel_y_bot) / 2, after_sleep=random.uniform(1.0, 1.6))
+                red_after = self.calculate_color_percentage(
+                    {"b": (0, 70), "g": (0, 75), "r": (140, 245)}, box=pill_box)
+                yellow_after = self.calculate_color_percentage(
+                    {"b": (0, 120), "g": (136, 215), "r": (195, 255)}, box=pill_box)
+                if yellow_after >= 0.10 and yellow_after >= red_after:
+                    self.log_info(f"{name} 加成已开启")
+                    break
+                if attempt == 0:
+                    self.log_info(f"{name} 点击后未检测到开启，重试一次")
         self.sleep(1)
-        self.click_relative(0.32,0.07)
+        self.click_relative(0.32, 0.07)
         return True
 
     def change_auto(self,green,GreenNum=0,):

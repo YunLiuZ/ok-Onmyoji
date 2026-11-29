@@ -130,7 +130,7 @@ class ExplorationTask(BuffBattleTask):
             #         raise_if_not_found=False):
             if (self.wait_click_feature('Exploration_Battle', threshold=0.7,
                                         box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
-                                        raise_if_not_found=False, time_out=3, after_sleep=0.5)):
+                                        raise_if_not_found=False, time_out=2, after_sleep=0.5)):
                 if (self.wait_click_feature('Exploration_Battle', threshold=0.7,
                                             box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
                                             raise_if_not_found=False, time_out=2, after_sleep=0.5)):
@@ -158,8 +158,8 @@ class ExplorationTask(BuffBattleTask):
                     self.trigger_count += 1
                     self.sleep(3)  # 等等队友
             else:
-                self._swipe(0.76, 0.28, 0.27, 0.28, 0.5)  # 走一步
-                self.sleep(1)
+                self._swipe(0.88, 0.45, 0.10, 0.45, 0.35)  # 大距离滑动找怪
+                self.sleep(0.5)
                 self.log_info("移动")
         def final_battle():
             if self.wait_click_feature('Exploration_Final_Battle', threshold=0.9,
@@ -344,7 +344,7 @@ class ExplorationTask(BuffBattleTask):
             #         raise_if_not_found=False):
             if (self.wait_click_feature('Exploration_Battle', threshold=0.7,
                                         box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
-                                        raise_if_not_found=False, time_out=3, after_sleep=0.5)):
+                                        raise_if_not_found=False, time_out=2, after_sleep=0.5)):
                 if (self.wait_click_feature('Exploration_Battle', threshold=0.7,
                                             box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
                                             raise_if_not_found=False, time_out=2, after_sleep=0.5)):
@@ -358,7 +358,7 @@ class ExplorationTask(BuffBattleTask):
                         f"第 {self.count} 次战斗结束 总共{self.AttackNumber} 第 {self.trigger_count} 次战斗")
                     self.count += 1
                     self.trigger_count += 1
-                    self.sleep(3)  # 等等队友
+                    self.sleep(1)  # 单人模式无需等队友
                 else:
                     self.log_info("第一次点到")
                     self.log_info("进入战斗")
@@ -370,16 +370,16 @@ class ExplorationTask(BuffBattleTask):
                         f"第 {self.count} 次战斗结束 总共{self.AttackNumber} 第 {self.trigger_count} 次战斗")
                     self.count += 1
                     self.trigger_count += 1
-                    self.sleep(3)  # 等等队友
+                    self.sleep(1)  # 单人模式无需等队友
             else:
-                self._swipe(0.76, 0.28,0.27, 0.28,0.5)  # 走一步
-                self.sleep(1)
+                self._swipe(0.88, 0.45, 0.10, 0.45, 0.35)  # 大距离滑动找怪
+                self.sleep(0.5)
                 self.log_info("移动")
 
         def final_battle():
             if self.wait_click_feature('Exploration_Final_Battle', threshold=0.7,
                                        box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
-                                       raise_if_not_found=False, time_out=6, after_sleep=2):
+                                       raise_if_not_found=False, time_out=3, after_sleep=2):
                 self.Find_finish(self.BattleTime)
                 self.log_info(
                     f"第 {self.count} 次战斗结束 总共{self.AttackNumber} 第 {self.trigger_count} 次战斗")
@@ -391,7 +391,7 @@ class ExplorationTask(BuffBattleTask):
                 return False
 
         while self.count <= self.AttackNumber:
-            self.sleep(2)
+            self.sleep(1)
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
                                        box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                 self.log_info('点击探索')

@@ -430,7 +430,6 @@ class ExplorationTask(BuffBattleTask):
             else:
                 return False
 
-        chest_checked = False  # 进入章节场景后只检查一次探索宝箱
         while self.count <= self.AttackNumber:
             self.sleep(random.uniform(0.8, 1.4))
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
@@ -450,9 +449,7 @@ class ExplorationTask(BuffBattleTask):
                              box=self.box_of_screen(0.09, 0.9, 0.2, 0.97), time_out=10):
                 self.sleep(1)
                 self.log_info("进入战斗页面")
-                if not chest_checked:
-                    self._claim_explore_chest()
-                    chest_checked = True
+                self._claim_explore_chest()
             if self.count == 1:
                 if self.calculate_color_percentage({"b": (200, 255), "g": (200, 255), "r": (200, 255)},
                                                    box=self.box_of_screen(0.09, 0.92, 0.11, 0.95)) > 0.2:

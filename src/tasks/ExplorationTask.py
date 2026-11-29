@@ -432,14 +432,20 @@ class ExplorationTask(BuffBattleTask):
 
         while self.count <= self.AttackNumber:
             self.sleep(random.uniform(0.8, 1.4))
-            if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
-                                       box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
-                self.log_info('点击探索')
-            elif (self.ocr_and_click(['二十八'],1,box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))):
+            # 场景自动退出后可能停在章节详情页（右下角「探索」）或探索大地图（右侧「第二十八章」），
+            # 一次合并匹配避免在落错页面上空等超时（大地图没有「探索」按钮，旧逻辑会白等6秒）
+            hit = self.wait_ocr(match=re.compile('探索|二十八'), time_out=6,
+                                box=self.box_of_screen(0.68, 0.62, 0.93, 0.94),
+                                raise_if_not_found=False)
+            if hit and '二十八' in hit[0].name:
                 self.log_info('回到探索页面 困二十八')
-                if  self.wait_click_ocr(match=re.compile("探索"), time_out=6,
-                                           box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
+                self.click_box(hit[0], after_sleep=1)
+                if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
+                                       box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                     self.log_info('点击探索')
+            elif hit:
+                self.log_info('点击探索')
+                self.click_box(hit[0], after_sleep=0.5)
             elif self.Back_Home():
                 self.Exploration_page()
             else:

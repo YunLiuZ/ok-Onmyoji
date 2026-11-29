@@ -457,7 +457,7 @@ class ExplorationTask(BuffBattleTask):
                 else:
                     self.click_relative(0.1, 0.93, after_sleep=0.5)
                     self.log_info("打开自动轮换")
-            for _ in range(4):
+            for _ in range(3):
                 battle()
             if not self.wait_until(
                     final_battle,

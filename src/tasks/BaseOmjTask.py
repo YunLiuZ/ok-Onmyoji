@@ -632,5 +632,37 @@ class BaseOmjTask(BaseTask):
 
         self.log_info('滑动完成')
 
+    def swipe(self, from_x, from_y, to_x, to_y, duration=0.5, after_sleep=0.1, settle_time=0):
+        """覆盖框架 swipe：框架按 duration/100 计算插值步数（毫秒值再除100），
+        0.35~0.5 秒只有 3~5 步且总拖动时长不到 50ms，属于「瞬移甩动」，
+        游戏会按快速轻扫处理（限速/惯性衰减），实际画面位移很小。
+        这里按 ~60fps 真实插值移动，模拟人手拖动节奏。失败时回退框架实现。"""
+        self.executor.reset_scene()
+        try:
+            from pynput import mouse
+            interaction = self.executor.interaction
+            capture = interaction.capture
+            ax1, ay1 = capture.get_abs_cords(from_x, from_y)
+            ax2, ay2 = capture.get_abs_cords(to_x, to_y)
+            controller = mouse.Controller()
+            controller.position = (ax1, ay1)
+            time.sleep(0.08)
+            controller.press(mouse.Button.left)
+            time.sleep(random.uniform(0.03, 0.06))
+            steps = max(8, int(duration / 0.016))
+            for i in range(1, steps + 1):
+                t = i / steps
+                controller.position = (int(ax1 + (ax2 - ax1) * t), int(ay1 + (ay2 - ay1) * t))
+                time.sleep(0.016)
+            time.sleep(random.uniform(0.03, 0.06))
+            controller.release(mouse.Button.left)
+            if settle_time > 0:
+                time.sleep(settle_time)
+        except Exception as e:
+            self.log_warning(f"自定义滑动失败，回退框架实现: {e}")
+            super().swipe(from_x, from_y, to_x, to_y, duration=duration, after_sleep=0, settle_time=settle_time)
+        if after_sleep > 0:
+            self.sleep(after_sleep)
+
     # ---------- 游戏重启 ----------
 

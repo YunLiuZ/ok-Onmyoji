@@ -129,13 +129,14 @@ class HeroTask(BuffBattleTask):
             if self.wait_click_ocr(match=re.compile("挑战"), box=self.box_of_screen(0.87, 0.79, 0.97, 0.95),
                                 time_out=6,raise_if_not_found=False):
                 self.log_info("进入战斗")
-                res = self.Find_finish(self.BattleTime)
-                if res == 2:
-                    self.log_warning("战斗失败！！")
-                    return False
-                elif res == 3:
-                    self.log_warning("战斗超时！！")
-                    return False
+                if self.wait_feature('Battle_Finish', threshold=0.9,
+                                  box=self.B('Battle_Finish'),
+                                  raise_if_not_found=False, time_out=self.BattleTime):
+
+                    self.sleep(1)
+                    self.click_rect_random((0.43, 0.62, 0.57, 0.81))
+
+
                 if self.is_sleep:
                     self.log_info(f"会在第{self.next_sleep_count}次休息")
                     if self.count >= self.next_sleep_count:

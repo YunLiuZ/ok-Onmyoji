@@ -2,6 +2,7 @@ import time
 import logging
 import ok
 from src.config import config
+from src.window_device import update_pc_window
 
 if __name__ == '__main__':
     class Id_f(logging.Filter):
@@ -79,6 +80,7 @@ if __name__ == '__main__':
             exe_list = [e.lower() for e in exe_list]
             hwnd_class = cfg.get('hwnd_class')
             selected_hwnd = self.config.get('selected_hwnd')
+            preferred_imei = str(self.config.get('preferred') or '')
             pc_devices = {}
             selected_imei = None
             for hwnd, title, exe_name, full_path in find_all_visible_windows():
@@ -105,10 +107,10 @@ if __name__ == '__main__':
                         selected_imei = imei
                 except Exception:
                     continue
-            if pc_devices:
-                self._replace_pc_devices(pc_devices)
-                return selected_imei
-            return _original_update_pc_device(self)
+            return update_pc_window(
+                self, pc_devices, selected_imei, preferred_imei,
+                exe_list, _original_update_pc_device,
+            )
 
 
         DeviceManager.update_pc_device = patched_update_pc_device

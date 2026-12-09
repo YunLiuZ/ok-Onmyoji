@@ -158,7 +158,7 @@ class ExplorationTask(BuffBattleTask):
                     self.trigger_count += 1
                     self.sleep(3)  # 等等队友
             else:
-                self._swipe(0.76, 0.28, 0.27, 0.28, 0.5)  # 走一步
+                self._swipe(0.76, 0.28, 0.27, 0.28, 1)  # 走一步
                 self.sleep(1)
                 self.log_info("移动")
         def final_battle():
@@ -200,8 +200,9 @@ class ExplorationTask(BuffBattleTask):
                 else:
                     self.click_relative(0.1,0.93,after_sleep=0.5)
                     self.log_info("打开自动轮换")
-            for _ in range(2):
+            for _ in range(3):
                 battle()
+            self._swipe(0.76, 0.28, 0.27, 0.28, 1)
             if not self.wait_until(
             final_battle,
             time_out=600, settle_time=0,
@@ -209,20 +210,28 @@ class ExplorationTask(BuffBattleTask):
             raise_if_not_found=False,
             ):
                 return False
+            self.sleep(3)
 
-            if self.wait_click_feature('Back', threshold=0.7,
-                                                box=self.B('Back'),
-                                                raise_if_not_found=False, time_out=4, after_sleep=1):
-                self.log_info("找到Back")
-                self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62))
+            if self.wait_feature('Exploration_Finish_Treasure',
+                                 threshold=0.8,
+                                 time_out=2,
+                                 box=self.box_of_screen(0.36, 0.43, 0.69, 0.83),
+                                 raise_if_not_found=False,
+                                 ):
+                if not self.wait_click_feature('Back', threshold=0.7,
+                                               box=self.B('Back'),
+                                               raise_if_not_found=False, time_out=5, after_sleep=1):
+                    self.log_warning("找不到Back")
+                if self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62)):
+                    self.log_info("点击确认")
             else:
-                self.log_warning("找不到Back")
+                if self.count <= self.AttackNumber:
+                    if self.ocr_and_click(["邀请", "继续"], box=self.box_of_screen(0.34, 0.39, 0.67, 0.66)):
+                        self.ocr_and_click("确定", box=self.box_of_screen(0.34, 0.39, 0.67, 0.66))
+                    else:
+                        break
 
-            if self.count <= self.AttackNumber:
-                if self.ocr_and_click(["邀请","继续"],box=self.box_of_screen(0.34, 0.39, 0.67, 0.66)):
-                    self.ocr_and_click("确定",box=self.box_of_screen(0.34, 0.39, 0.67, 0.66))
-                else:
-                    break
+
         if self.ocr_and_click("取消",box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
             self.Back_Home()
             return True
@@ -372,7 +381,7 @@ class ExplorationTask(BuffBattleTask):
                     self.trigger_count += 1
                     self.sleep(3)  # 等等队友
             else:
-                self._swipe(0.76, 0.28,0.27, 0.28,0.5)  # 走一步
+                self._swipe(0.76, 0.28,0.27, 0.28,1)  # 走一步
                 self.sleep(1)
                 self.log_info("移动")
 
@@ -395,13 +404,16 @@ class ExplorationTask(BuffBattleTask):
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
                                        box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                 self.log_info('点击探索')
-            elif (self.ocr_and_click(['二十八'],1,box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))):
-                self.log_info('回到探索页面 困二十八')
-                if  self.wait_click_ocr(match=re.compile("探索"), time_out=6,
-                                           box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
-                    self.log_info('点击探索')
+            # elif (self.ocr_and_click(['二十八'],1,box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))):
+            #     self.log_info('回到探索页面 困二十八')
+            #     if  self.wait_click_ocr(match=re.compile("探索"), time_out=6,
+            #                                box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
+            #         self.log_info('点击探索')
             elif self.Back_Home():
                 self.Exploration_page()
+                if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
+                                       box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
+                    self.log_info('点击探索')
             else:
                 return False
 
@@ -416,8 +428,10 @@ class ExplorationTask(BuffBattleTask):
                 else:
                     self.click_relative(0.1, 0.93, after_sleep=0.5)
                     self.log_info("打开自动轮换")
-            for _ in range(4):
+            for _ in range(3):
                 battle()
+            self._swipe(0.76, 0.28, 0.27, 0.28, 1)
+
             if not self.wait_until(
                     final_battle,
                     time_out=600, settle_time=0,
@@ -425,14 +439,22 @@ class ExplorationTask(BuffBattleTask):
                     raise_if_not_found=False,
             ):
                 return False
+            self.sleep(2)
 
-            if not self.wait_click_feature('Back', threshold=0.7,
-                                           box=self.B('Back'),
-                                           raise_if_not_found=False, time_out=5, after_sleep=1):
-                self.log_warning("找不到Back")
-            if self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62)):
-                self.log_info("点击确认")
-
+            if self.wait_feature('Exploration_Finish_Treasure',
+                                         threshold=0.8,
+                                         time_out=2,
+                                         box=self.box_of_screen(0.36, 0.43, 0.69, 0.83),
+                                         raise_if_not_found=False,
+                                         ):
+                if not self.wait_click_feature('Back', threshold=0.7,
+                                               box=self.B('Back'),
+                                               raise_if_not_found=False, time_out=5, after_sleep=1):
+                    self.log_warning("找不到Back")
+                if self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62)):
+                    self.log_info("点击确认")
+            else:
+                self.ocr_and_click(['二十八'], 1, box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))
         if self.ocr_and_click("取消", box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
             self.Back_Home()
             return True

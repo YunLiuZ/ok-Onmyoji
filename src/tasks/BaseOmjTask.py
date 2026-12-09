@@ -356,7 +356,9 @@ class BaseOmjTask(BaseTask):
             self.Back_Home()
         return True
     def In_Home(self):
-        want = self.find_one(["Daily_New_Cancel"], threshold=0.8, box=self.box_of_screen(0.57, 0.12, 0.66, 0.24))
+        want = self.find_one(["Daily_New_Cancel"],
+                             threshold=0.8,
+                             box=self.box_of_screen(0.57, 0.12, 0.66, 0.24))
         if want:
             self.log_info("悬赏封印")
             if self.wait_click_feature('Daily_New_Cancel', threshold=0.7,

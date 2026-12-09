@@ -9,7 +9,7 @@ class GameEventsBattleTask(BaseBattleTask):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = "活动-战斗-当期爬塔"
-        self.description = "2026.10.10周年庆爬塔,请每日手动领取活动票，消除弹窗，不支持普通票。支持长线短线的体力战斗"
+        self.description = "2026.12.9爬塔,不支持普通票。支持体力战斗"
         self.count = 0
 
 
@@ -20,63 +20,69 @@ class GameEventsBattleTask(BaseBattleTask):
 
         self.default_config.update({
             "ApMode": True,
-            "GeneralClimb": True,
+            "GeneralClimb": False,
             "IsOcr":True,
             "GeneralTickets": "0",
             "ApTickets": "0",
-            "古迹演武预设": "",
-            "刹那试炼预设": "",
+
         })
         self.config_description.update({
-            "ApMode":"短线体力战斗是否开启",
-            "GeneralClimb": "长线体力战斗是否开启",
+            "ApMode":"体力战斗是否开启",
+            "GeneralClimb": "本期活动无",
             "IsOcr": "是否采用自动识别票数，当识别不出请关闭该参数然后手动填写",
-            "GeneralTickets": "长线体力票数量",
-            "ApTickets": "短线体力票数量",
+            "GeneralTickets": "普通票数量",
+            "ApTickets": "体力票数量",
             "AttackNumber": "无需填写",
-            "古迹演武预设": "古迹演武的阵容预设",
-            "刹那试炼预设": "刹那试炼的阵容预设",
         })
 
     def run(self):
         if self.config["ApMode"]:
             self.in_home_and_back()
-            self.group, self.team = self._parse_preset(self.config["古迹演武预设"])
+            self.group, self.team = self._parse_preset(self.config["Preset Team"])
             self.is_sleep, self.count_range, self.time_range = self._random_sleep(self.config["RandomSleep"])
             if self.config["Preset Enable"]:
                 self.SwitchSoul_by_num(self.group, self.team)
 
             self.Battle_page1()
         if self.config["GeneralClimb"]:
-            self.in_home_and_back()
-            self.group, self.team = self._parse_preset(self.config["刹那试炼预设"])
-            self.is_sleep, self.count_range, self.time_range = self._random_sleep(self.config["RandomSleep"])
-            if self.config["Preset Enable"]:
-                self.SwitchSoul_by_num(self.group, self.team)
-            self.Battle_page2()
+            # self.in_home_and_back()
+            # self.group, self.team = self._parse_preset(self.config["Preset Team"])
+            # self.is_sleep, self.count_range, self.time_range = self._random_sleep(self.config["RandomSleep"])
+            # if self.config["Preset Enable"]:
+            #     self.SwitchSoul_by_num(self.group, self.team)
+            # self.Battle_page2()
+            return False
 
     def Battle_page1(self):
-        self.click_rect_random((0.35, 0.27, 0.39, 0.33))
+        if self.home_ui == 2:
+            self.click_rect_random((0.7, 0.41, 0.73, 0.47))
+        else:
+            self.click_rect_random((0.35, 0.29, 0.38, 0.33))
 
-        if self.wait_ocr(match=re.compile("拾此|一瞬"),
-                         time_out=3,
-                         box=self.box_of_screen(0.01, 0.02, 0.27, 0.12),
-                         raise_if_not_found=False):
-            self.sleep(2)
-            # self.click_rect_random((0.84, 0.88, 0.96, 0.94))
         self.sleep(3)
+        for i in range(3):
+
+            self.click_rect_random((0.84, 0.16, 0.87, 0.21))
+            self.sleep(0.5)
+
+        if self.wait_ocr(match=re.compile("罪狱|试炼|战斗"),
+                         time_out=3,
+                         box=self.box_of_screen(0.14, 0.51, 0.23, 0.83),
+                         raise_if_not_found=False):
+            self.sleep(1)
+            self.click_rect_random((0.17, 0.57, 0.21, 0.77))
         if self.config["ApMode"]:
-            if self.wait_ocr(match=re.compile("战斗|古迹|演武"),
+            if self.wait_ocr(match=re.compile("罪狱|试炼"),
                                  time_out=3,
-                                 box=self.box_of_screen(0.16, 0.33, 0.27, 0.45),
+                                 box=self.box_of_screen(0,0,0.36,0.11),
                                  raise_if_not_found=False):
-                self.click_rect_random((0.16, 0.33, 0.27, 0.45))
-                if self.wait_ocr(match=re.compile("古迹|演武"),
-                                 time_out=3,
-                                 box=self.box_of_screen(0.01, 0.02, 0.27, 0.12),
-                                 raise_if_not_found=False):
-                    self.sleep(2)
-                self.log_info("进入体力战斗页面")
+                # self.click_rect_random((0.16, 0.33, 0.27, 0.45))
+                # if self.wait_ocr(match=re.compile("古迹|演武"),
+                #                  time_out=3,
+                #                  box=self.box_of_screen(0.01, 0.02, 0.27, 0.12),
+                #                  raise_if_not_found=False):
+                self.sleep(2)
+                self.log_info("进入战斗页面")
             if self.Battle_1():
                 self.Back_Home()
                 return True
@@ -148,13 +154,13 @@ class GameEventsBattleTask(BaseBattleTask):
             self.ap_tickets = int(self.config["ApTickets"])
             self.log_info(f"体力爬塔票数{self.ap_tickets}")
         else:
-            if text := self.ocr(threshold=0.8, box=self.box_of_screen(0.6, 0.01, 0.68, 0.1)):
+            if text := self.ocr(threshold=0.8, box=self.box_of_screen(0.59, 0.01, 0.69, 0.1)):
                 nums = re.findall(r'\d+', text[0].name)
                 self.ap_tickets = int(nums[0]) if nums else 0
                 self.log_info(f"体力爬塔票数{self.ap_tickets}")
         if self.config["Lock Team Enable"]:
             # 解锁状态 准备换队伍
-            self.Lock_team((0.61, 0.88, 0.66, 0.99), lock=False)
+            self.Lock_team((0.6, 0.88, 0.66, 0.98), lock=False)
         else:
             # 不换
             self.Lock_team((0.61, 0.88, 0.66, 0.99), lock=True)
@@ -170,6 +176,7 @@ class GameEventsBattleTask(BaseBattleTask):
 
             if text := self.wait_ocr(match=re.compile("挑战"),
                                      box=self.box_of_screen(0.87, 0.8, 0.96, 0.95)):
+                self.sleep(0.5)
                 self.click_rect_random((0.88, 0.82, 0.96, 0.94))
             if self.count == 1:
                 self.log_info("进入检测1")

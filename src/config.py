@@ -3,6 +3,7 @@ import sys
 
 import numpy as np
 from ok import ConfigOption
+from src.window_device import resolve_pc_launcher
 
 version = "dev"
 #不需要修改version, Github Action打包会自动修改
@@ -87,6 +88,8 @@ config = {
     },
     'windows': {  # Windows游戏请填写此设置
         'exe': ['onmyoji.exe','MuMuNxDevice.exe'],
+        # 优先通过官方启动器启动，保留更新和首次登录流程。
+        'calculate_pc_exe_path': resolve_pc_launcher,
         # optional, if set, will search the exe only
         # 'hwnd_class': 'UnrealWindow', #增加重名检查准确度
         'interaction': ['PostMessage'], # Genshin:某些操作可以后台, 部分游戏支持 PostMessage:可后台点击, 极少游戏支持 ForegroundPostMessage:前台使用PostMessage Pynput/PyDirect:仅支持前台使用

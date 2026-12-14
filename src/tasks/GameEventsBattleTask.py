@@ -149,6 +149,16 @@ class GameEventsBattleTask(BaseBattleTask):
         # else:
         #     self.log_warning("没有进入战斗页面")
         #     return False
+    def _settle_to_challenge(self, challenge_box, max_clicks=8):
+        """结算后在安全空白区循环点击，直到重新检测到「挑战」按钮。"""
+        for attempt in range(max_clicks):
+            self.click_battle_blank(after_sleep=1.2)
+            if self.ocr(match=re.compile("挑战"), box=challenge_box):
+                self.log_info(f"第 {attempt + 1} 次点击空白区后已返回挑战页面")
+                return True
+        self.log_warning("多次点击空白区后仍未检测到挑战页面")
+        return False
+
     def Battle_1(self):
         if not self.config["IsOcr"]:
             self.ap_tickets = int(self.config["ApTickets"])
@@ -169,16 +179,32 @@ class GameEventsBattleTask(BaseBattleTask):
         if self.is_sleep:
             self.next_sleep_count = random.randrange(*(self.count_range))
 
-        while self.count < self.ap_tickets:
-            if self.config["Lock Team Enable"] and self.count == 2:
-                self.log_info("进入第二次战斗锁住阵容")
-                self.Lock_team((0.66, 0.88, 0.72, 0.99), lock=True)
+        challenge_box = self.box_of_screen(0.87, 0.8, 0.96, 0.95)
+        not_found_challenge = 0
 
-            if text := self.wait_ocr(match=re.compile("挑战"),
-                                     box=self.box_of_screen(0.87, 0.8, 0.96, 0.95)):
-                self.sleep(0.5)
-                self.click_rect_random((0.88, 0.82, 0.96, 0.94))
-            if self.count == 1:
+        while self.count < self.ap_tickets:
+            if not self.wait_ocr(match=re.compile("挑战"),
+                                 box=challenge_box,
+                                 time_out=6,
+                                 raise_if_not_found=False):
+                not_found_challenge += 1
+                if not_found_challenge > 6:
+                    self.log_warning("连续多次未检测到挑战按钮，结束当前爬塔")
+                    break
+                self.log_warning(f"未检测到挑战按钮({not_found_challenge}/6)，点击安全空白区清理残留界面")
+                self.click_battle_blank(after_sleep=1)
+                continue
+
+            not_found_challenge = 0
+
+            if self.config["Lock Team Enable"] and self.count == 1:
+                self.log_info("进入第二次战斗锁住阵容")
+                self.Lock_team((0.6, 0.88, 0.66, 0.99), lock=True)
+
+            self.sleep(0.5)
+            self.click_rect_random((0.88, 0.82, 0.96, 0.94))
+
+            if self.count == 0:
                 self.log_info("进入检测1")
                 if self.config["Lock Team Enable"]:
                     self.Change_team(self.group, self.team)
@@ -186,34 +212,17 @@ class GameEventsBattleTask(BaseBattleTask):
                 self.log_info("检测是否为自动")
                 self.change_auto(self.green, self.GreenNum)
             else:
-                self.click_green(self.GreenNum)
+                self.click_green(self.green, self.GreenNum)
             self.count += 1
 
             if res := self.wait_feature('Battle_Finish', threshold=0.7,
                                     box=self.box_of_screen(0.41, 0.55, 0.62, 0.88),
                                         raise_if_not_found=False,
                                         time_out=self.BattleTime):
-                self.sleep(2)
-                if random.randint(1, 2) == 1:
-                    self.click_rect_random((0.34, 0.06, 0.63, 0.19))
-                    self.log_info("点击上面")
-                else:
-                    self.click_rect_random((0.24, 0.67, 0.75, 0.88))
-                    self.log_info("点击下面")
-                self.sleep(2)
-                if res1 := self.find_one('Battle_Finish', threshold=0.7,
-                                    box=self.box_of_screen(0.28, 0.15, 0.71, 0.63)):
-                    self.sleep(2)
-                    if random.randint(1, 2) == 1:
-                        self.click_rect_random((0.34, 0.06, 0.63, 0.19))
-                        self.log_info("点击上面")
-                    else:
-                        self.click_rect_random((0.24, 0.67, 0.75, 0.88))
-                        self.log_info("点击下面")
-                    self.sleep(0.5)
-                    self.log_info("第一次没点到")
-                else:
-                    self.log_info("第一次点到")
+                self.sleep(1.5)
+                self._settle_to_challenge(challenge_box)
+            else:
+                self.log_warning("等待战斗结算超时")
 
             if self.is_sleep:
                 self.log_info(f"会在第{self.next_sleep_count}次休息")
@@ -245,15 +254,30 @@ class GameEventsBattleTask(BaseBattleTask):
         if self.is_sleep:
             self.next_sleep_count = random.randrange(*(self.count_range))
 
-        while self.count < self.general_tickets:
-            if self.config["Lock Team Enable"] and self.count == 2:
-                self.log_info("进入第二次战斗锁住阵容")
-                self.Lock_team((0.66, 0.88, 0.72, 0.99), lock=True)
+        challenge_box = self.box_of_screen(0.87, 0.8, 0.97, 0.93)
+        not_found_challenge = 0
 
-            if text := self.wait_ocr(match=re.compile("挑战"),
-                                     box=self.box_of_screen(0.87, 0.8, 0.97, 0.93)):
-                self.click_rect_random((0.89, 0.84, 0.96, 0.9))
-            if self.count == 1:
+        while self.count < self.general_tickets:
+            if not self.wait_ocr(match=re.compile("挑战"),
+                                 box=challenge_box,
+                                 time_out=6,
+                                 raise_if_not_found=False):
+                not_found_challenge += 1
+                if not_found_challenge > 6:
+                    self.log_warning("连续多次未检测到挑战按钮，结束长线爬塔")
+                    break
+                self.log_warning(f"未检测到挑战按钮({not_found_challenge}/6)，点击安全空白区清理残留界面")
+                self.click_battle_blank(after_sleep=1)
+                continue
+
+            not_found_challenge = 0
+
+            if self.config["Lock Team Enable"] and self.count == 1:
+                self.log_info("进入第二次战斗锁住阵容")
+                self.Lock_team((0.57, 0.89, 0.62, 0.96), lock=True)
+
+            self.click_rect_random((0.89, 0.84, 0.96, 0.9))
+            if self.count == 0:
                 self.log_info("进入检测1")
                 if self.config["Lock Team Enable"]:
                     self.Change_team(self.group, self.team)
@@ -261,23 +285,17 @@ class GameEventsBattleTask(BaseBattleTask):
                 self.log_info("检测是否为自动")
                 self.change_auto(self.green, self.GreenNum)
             else:
-                self.click_green(self.GreenNum)
+                self.click_green(self.green, self.GreenNum)
             self.count += 1
 
             if res := self.wait_feature('Soul_1', threshold=0.7,
                                     box=self.box_of_screen(0.06, 0.09, 0.35, 0.38),
                                         raise_if_not_found=False,
                                         time_out=self.BattleTime):
-                self.sleep(2)
-                self.click_rect_random((0.65, 0.76, 0.95, 0.91))
-                self.sleep(2)
-                if res1 := self.find_one('Soul_1', threshold=0.7,
-                                    box=self.box_of_screen(0.06, 0.09, 0.35, 0.38)):
-                    self.sleep(2)
-                    self.click_rect_random((0.65, 0.76, 0.95, 0.91))
-                    self.log_info("第一次没点到")
-                else:
-                    self.log_info("第一次点到")
+                self.sleep(1.5)
+                self._settle_to_challenge(challenge_box)
+            else:
+                self.log_warning("等待战斗结算超时")
 
             if self.is_sleep:
                 self.log_info(f"会在第{self.next_sleep_count}次休息")
@@ -378,74 +396,45 @@ class GameEventsBattleTask(BaseBattleTask):
 
 
     def Battle_process(self):
+        challenge_box = self.box_of_screen(0.87, 0.8, 0.96, 0.95)
+
         def check():
             if res := self.wait_feature('Event_Finish', threshold=0.7,
                                     box=self.box_of_screen(0.28, 0.15, 0.71, 0.63),
                                         raise_if_not_found=False,
                                         time_out=1):
-                self.sleep(2)
-                if random.randint(1, 2) == 1:
-                    self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                    self.log_info("点击上面")
-                else:
-                    self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                    self.log_info("点击下面")
-                self.sleep(2)
-                if res1 := self.find_one('Event_Finish', threshold=0.7,
-                                    box=self.box_of_screen(0.28, 0.15, 0.71, 0.63)):
-                    self.sleep(2)
-                    if random.randint(1, 2) == 1:
-                        self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                        self.log_info("点击上面")
-                    else:
-                        self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                        self.log_info("点击下面")
-                    self.sleep(0.5)
-                    self.log_info("第一次没点到")
-                    return True
-                else:
-                    self.log_info("第一次点到")
-                    return True
+                self.sleep(1.5)
+                self._settle_to_challenge(challenge_box)
+                return True
             if res := self.find_one('Event_Finish_2', threshold=0.7,
                                         box=self.box_of_screen(0.28, 0.15, 0.71, 0.63)):
-                if random.randint(1, 2) == 1:
-                    self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                    self.log_info("点击上面")
-                else:
-                    self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                    self.log_info("点击下面")
-                self.sleep(2)
-                if res1 := self.find_one('Event_Finish_2', threshold=0.7,
-                                         box=self.box_of_screen(0.28, 0.15, 0.71, 0.63)):
-                    if random.randint(1, 2) == 1:
-                        self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                        self.log_info("点击上面")
-                    else:
-                        self.click_rect_random((0.3, 0.03, 0.69, 0.28))
-                        self.log_info("点击下面")
-                    self.log_info("第一次没点到")
-                    self.sleep(1)
-                    return True
-                else:
-                    self.log_info("第一次点到")
-                    return True
+                self.sleep(1.5)
+                self._settle_to_challenge(challenge_box)
+                return True
+            return False
 
-        if self.config["Lock Team Enable"] and self.count == 2:
+        if self.config["Lock Team Enable"] and self.count == 1:
             self.log_info("进入第二次战斗锁住阵容")
             self.Lock_team((0.66, 0.88, 0.72, 0.99), lock=True)
 
         if text := self.wait_ocr(match=re.compile("挑战"),
-                                 box=self.box_of_screen(0.87, 0.8, 0.96, 0.95)):
+                                 box=challenge_box,
+                                 time_out=6,
+                                 raise_if_not_found=False):
             self.click_rect_random((0.88, 0.82, 0.96, 0.94))
-        if self.count == 1:
+        else:
+            self.log_warning("未检测到挑战按钮，点击安全空白区清理残留界面")
+            self.click_battle_blank(after_sleep=1)
+            return False
+        if self.count == 0:
             self.log_info("进入检测1")
             if self.config["Lock Team Enable"]:
                 self.Change_team(self.group, self.team)
 
             self.log_info("检测是否为自动")
-            self.change_auto(self.green,self.GreenNum)
+            self.change_auto(self.green, self.GreenNum)
         else:
-            self.click_green(self.GreenNum)
+            self.click_green(self.green, self.GreenNum)
 
         if self.wait_until(check, time_out=self.BattleTime, settle_time=0, raise_if_not_found=False):
             return True

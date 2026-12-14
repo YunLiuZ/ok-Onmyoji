@@ -6,6 +6,19 @@ from src.tasks.BaseOmjTask import BaseOmjTask
 
 class BaseBattleTask(BaseOmjTask):
     """战斗任务基类：统一管理阵容锁定、预设队伍切换等战斗配置。"""
+    # 结算界面四周安全空白区（避开 3x6 御魂掉落区 x:0.20~0.83, y:0.23~0.77 及底部锁定/挑战按钮、右上公告、左下图标）
+    SAFE_SETTLE_RECTS = (
+        (0.22, 0.08, 0.58, 0.18),  # 上方空白
+        (0.18, 0.84, 0.54, 0.95),  # 底部左侧空白
+        (0.06, 0.24, 0.16, 0.66),  # 左侧空白
+        (0.86, 0.24, 0.95, 0.68),  # 右侧空白
+    )
+
+    def click_battle_blank(self, after_sleep=1):
+        """在结算安全空白区随机点击，避免误触御魂掉落图标。"""
+        rect = random.choice(self.SAFE_SETTLE_RECTS)
+        self.click_rect_random(rect, after_sleep=after_sleep)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.green = {
@@ -485,7 +498,7 @@ class BaseBattleTask(BaseOmjTask):
             ):
                 self.sleep(0.3)
                 x, y = green[GreenNum]
-                self.log_info(x,y)
+                self.log_info(f"绿标点击: {x}, {y}")
                 self.click_relative(x, y, after_sleep=1)
                 return True
         return False

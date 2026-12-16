@@ -314,3 +314,98 @@ msgstr "Locale"
 # ==============================================================================
 # ===== END: merged from i18n_omj.zip =====
 # ==============================================================================
+
+# Task loop
+
+msgid "任务循环"
+msgstr "Task Loop"
+
+msgid "按列表顺序执行，全部执行一次算一轮。每项沿用原任务设置，失败后继续下一项。"
+msgstr "One round runs the list in order. Each task uses its own settings. If a task fails, the loop continues."
+
+msgid "添加任务"
+msgstr "Add task"
+
+msgid "上移"
+msgstr "Move up"
+
+msgid "下移"
+msgstr "Move down"
+
+msgid "移除"
+msgstr "Remove"
+
+msgid "循环次数"
+msgstr "Rounds"
+
+msgid "开始循环"
+msgstr "Start loop"
+
+msgid "停止循环"
+msgstr "Stop loop"
+
+msgid "请先添加任务"
+msgstr "Add a task to get started."
+
+msgid "等待执行"
+msgstr "Waiting to start"
+
+msgid "循环已停止"
+msgstr "Loop stopped"
+
+msgid "循环异常中断"
+msgstr "Loop interrupted by an error"
+
+msgid "第 {current}/{rounds} 轮 · {index}/{total} · {name}"
+msgstr "Round {current}/{rounds} · {index}/{total} · {name}"
+
+msgid "已完成 {rounds} 轮，失败 {failures} 次"
+msgstr "Rounds completed: {rounds} · Failed tasks: {failures}"
+
+msgid "日常-签到"
+msgstr "Daily check-in"
+
+msgid "日常-同心之兰"
+msgstr "Bonded Orchids"
+
+msgid "日常-式神委派"
+msgstr "Shikigami Dispatch"
+
+msgid "日常-寄养"
+msgstr "Fostering"
+
+msgid "日常-逢魔之时"
+msgstr "Demon Encounter"
+
+msgid "日常-战斗-地域鬼王"
+msgstr "Area Boss"
+
+msgid "日常-战斗-个人突破"
+msgstr "Realm Raid (Personal / Guild)"
+
+msgid "日常-战斗-经验妖怪"
+msgstr "EXP Spirit"
+
+msgid "日常-战斗-金币妖怪"
+msgstr "Coin Spirit"
+
+msgid "日常-寮内-狩猎战"
+msgstr "Guild Hunt"
+
+msgid "战斗-魂土"
+msgstr "Soul Zone – Moans"
+
+msgid "战斗-困难二十八"
+msgstr "Chapter 28 (Hard)"
+
+msgid "战斗-御灵"
+msgstr "Totem Zone"
+
+msgid "周常-秘闻竞速"
+msgstr "Secret Zone Speed Challenge"
+
+msgid "活动-战斗-当期爬塔"
+msgstr "Event Tower"
+
+msgid "活动-战斗-超鬼王"
+msgstr "Uber Boss"

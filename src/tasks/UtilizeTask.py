@@ -110,13 +110,12 @@ class UtilizeTask(BaseOmjTask):
                          ):
             self.log_warning("没有进入挂卡页面")
         self.sleep(0.5)
-        if text :=self.ocr(match=re.compile("位置"),
-                           box=self.box_of_screen(0.45, 0.84, 0.64, 0.94)):
+        if self.ocr(match=re.compile("位置"), box=self.box_of_screen(0.45, 0.84, 0.64, 0.94)):
             self.log_info("结界卡还在")
             if text := self.ocr(box=self.box_of_screen(0.63, 0.36, 0.8, 0.41)):
                 # 从 OCR 结果中提取时间 (HH:MM:SS)
                 self._extract_kekkai_time(text)
-                return True
+            return self._close_activation_page()
 
         if not self.wait_click_ocr(match=re.compile("升序"),
                          time_out=2,
@@ -145,16 +144,20 @@ class UtilizeTask(BaseOmjTask):
                     self.sleep(0.5)
             else:
                 self.log_info("该卡没有上四星")
-            if not self.wait_click_feature('Cancel_Old', threshold=0.7,
-                                box=self.box_of_screen(0.89, 0.11, 0.95, 0.21),
-                                raise_if_not_found=False, time_out=6, after_sleep=1):
-                self.log_warning("找不到Cancel_Old")
-                return False
         else:
             self.log_warning("找不到结界寄养")
+            self._close_activation_page()
+            return False
+        return self._close_activation_page()
+
+    def _close_activation_page(self):
+        if not self.wait_click_feature('Cancel_Old', threshold=0.7,
+                                       box=self.box_of_screen(0.89, 0.11, 0.95, 0.21),
+                                       raise_if_not_found=False, time_out=6, after_sleep=1):
+            self.log_warning("找不到Cancel_Old")
             return False
         self.info_set("步骤", "回到结界")
-        # 找到合适的星级并寄养 可以选择私有或者公开寄养 激活会变亮
+        return True
 
     def KekkaiUtilize(self):
         if not self.wait_click_feature('Kekkai_Utilize', threshold=0.7,
@@ -163,85 +166,82 @@ class UtilizeTask(BaseOmjTask):
             self.log_warning("没有进入寄养")
             return False
 
-
-        if text := self.ocr_and_click(['智能','放入'],2,
-                                  box=self.box_of_screen(0.89, 0.69, 0.94, 0.78), time_out=3):
+        if self.ocr_and_click(['智能', '放入'], 2,
+                              box=self.box_of_screen(0.89, 0.69, 0.94, 0.78), time_out=3):
             self.sleep(1)
             self.log_info("式神经验已满 切换式神")
-            self.log_info(f"OCR: {text}")
-        if self.wait_click_feature('Utilize_Select', threshold=0.8,
-                                    box=self.box_of_screen(0.87, 0.04, 0.98, 0.24),
-                                    raise_if_not_found=False, time_out=6, after_sleep=1):
-            self.log_info("找到Utilize_Select")
-        else:
-            self.log_info("式神寄养世界未到，返回")
-            self.sleep(1)
+        if not self.wait_click_feature('Utilize_Select', threshold=0.8,
+                                       box=self.box_of_screen(0.87, 0.04, 0.98, 0.24),
+                                       raise_if_not_found=False, time_out=6, after_sleep=1):
+            self.log_info("未找到寄养入口，返回")
             self.click_rect_random((0.02, 0.04, 0.05, 0.09))
-            return True
+            return False
 
-            # if results := self.ocr(box=self.box_of_screen(0.88, 0.13, 0.97, 0.22)):
-            #     self._extract_kekkai_time(results)
-
-
-        tabs = ['好友', '跨区'] if self.config.get("UtilizeConfig", "好友优先") == "好友优先" else ['跨区', '好友']
+        tabs = ['好友', '跨区']
+        if self.config.get("UtilizeConfig") == "跨区优先":
+            tabs.reverse()
+        tab_box = self.box_of_screen(0.17, 0.15, 0.35, 0.22)
+        features = self._utilize_features()
+        priority = {name: i for i, name in enumerate(features)}
+        max_swipes = 4
 
         for tab in tabs:
-                if not self.ocr_and_click(tab, box=self.box_of_screen(0.17, 0.15, 0.35, 0.22)):
-                    self.log_warning(tab)
-                    continue
+            if not self.ocr_and_click(tab, box=tab_box):
+                self.log_warning(f"未找到{tab}标签")
+                continue
 
-                self.log_info(f"切换到 {tab} 标签")
+            # 首屏先查一次，每次翻页后再查一次。
+            for page in range(max_swipes + 1):
+                if page:
+                    self._swipe(0.45, 0.82, 0.45, 0.24, 1)
+                self.sleep(1)
+                self.info_set("步骤", f"{tab}寄养搜索 第{page + 1}屏")
+                cards = self.find_feature(features, threshold=0.8, box=self.B('DKekkaiUtilize_Box'))
+                for card in sorted(cards, key=lambda b: priority.get(b.name, 99)):
+                    self.click(card, after_sleep=1)
+                    self.info_set("步骤", f"找到 {card.name}")
+                    if self._try_utilize_card():
+                        return True
+                    # 只有确认仍在列表时，才能继续使用当前屏的卡片坐标。
+                    if not self.wait_ocr(match=re.compile('好友|跨区'), box=tab_box, time_out=2):
+                        self.log_warning("无法确认寄养列表，停止搜索")
+                        return False
+            self.log_warning(f"{tab}标签下未找到可寄养的好友")
+        return False
 
-                # 根据用户配置生成检测列表（同卡种内6星优先）
-                priority = self.config.get("UtilizeRule", "太鼓优先")
-                detect = self.config.get("UtilizeTarget", "都检测")
+    def _utilize_features(self):
+        """按配置筛选卡种，同一卡种优先六星。"""
+        douyu = ['Douyu_6', 'Douyu']
+        kaiko = ['Shop_Kaiko_6', 'Shop_Kaiko']
+        target = self.config.get("UtilizeTarget", "只检测太鼓")
+        if target == "只检测斗鱼":
+            return douyu
+        if target == "只检测太鼓":
+            return kaiko
+        if self.config.get("UtilizeRule") == "斗鱼优先":
+            return douyu + kaiko
+        return kaiko + douyu
 
-                if detect == "只检测斗鱼":
-                    feature_list = ['Douyu_6', 'Douyu']
-                elif detect == "只检测太鼓":
-                    feature_list = ['Shop_Kaiko_6', 'Shop_Kaiko']
-                elif priority == "斗鱼优先":
-                    feature_list = ['Douyu_6', 'Douyu', 'Shop_Kaiko_6', 'Shop_Kaiko']
-                else:  # 太鼓优先
-                    feature_list = ['Shop_Kaiko_6', 'Shop_Kaiko', 'Douyu_6', 'Douyu']
+    def _try_utilize_card(self):
+        if not self.ocr_and_click(['进入', '结界'], box=self.box_of_screen(0.61, 0.74, 0.76, 0.82)):
+            self.log_info("未找到进入结界按钮")
+            return False
+        if not self.wait_ocr(match=re.compile('式神'), box=self.box_of_screen(0, 0, 0.2, 0.2),
+                             time_out=6):
+            self.log_warning("没有进入寄养页面")
+            return False
 
-                found_kaiko = False
+        self.sleep(2)
+        self.click_relative(0.16, 0.8)
+        if not self.ocr_and_click('确定', 1, box=self.box_of_screen(0.51, 0.7, 0.64, 0.81)):
+            self.log_warning("未找到寄养确定按钮")
+            return False
 
-                for attempt in range(4):  # 最多下拉2次
-                    # 一次性查找所有目标特征，按优先级排序
-                    self.sleep(1)
-                    if res := self.find_feature(feature_list, threshold=0.8,
-                                                box=self.B('DKekkaiUtilize_Box')):
-                        # 按 feature_list 的优先级排序（索引越小越优先）
-                        priority_map = {f: i for i, f in enumerate(feature_list)}
-                        res_sorted = sorted(res, key=lambda b: priority_map.get(b.name, 99))
-                        best = res_sorted[0]
-                        self.click(best, after_sleep=1)
-                        self.info_set("步骤", f"找到 {best.name}")
-                        found_kaiko = True
-                        break
-                    else:
-                        self.log_warning(f"未找到目标卡片，第{attempt+1}次尝试，下拉刷新")
-                        self._swipe(0.45, 0.82, 0.45, 0.24, 1)
-
-                if found_kaiko:
-                    if self.ocr_and_click(['进入', '结界'], box=self.box_of_screen(0.61, 0.74, 0.76, 0.82)):
-                        if self.wait_ocr(match=re.compile('式神'), box=self.box_of_screen(0,0,0.2,0.2),
-                                         time_out=6):
-                            self.log_info("进入寄养页面")
-                            self.sleep(2)
-                            self.click_relative(0.16, 0.8)
-                            if self.ocr_and_click('确定', 1, box=self.box_of_screen(0.51, 0.7, 0.64, 0.81)):
-                                self.log_info("成功寄养")
-                                self.click_relative(0.04, 0.07, after_sleep=0.5)
-
-                                if not self.wait_click_feature('Back', threshold=0.7,
-                                    box=self.B('Home_Button'),
-                                    raise_if_not_found=False, time_out=6, after_sleep=1):
-                                    self.log_warning("找不到Home_Button")
-                                self.info_set("步骤", "返回自己的结界")
-                        else:
-                            self.log_info("没有进入寄养页面")
-                    break  # 找到并处理完就退出 tab 循环
-                else:
-                    self.log_warning(f"{tab} 标签下未找到可寄养的好友")
+        self.log_info("已确认寄养")
+        self.click_relative(0.04, 0.07, after_sleep=0.5)
+        if self.wait_click_feature('Back', threshold=0.7, box=self.B('Back'),
+                                   raise_if_not_found=False, time_out=6, after_sleep=1):
+            self.info_set("步骤", "返回自己的结界")
+        else:
+            self.log_warning("找不到返回按钮")
+        return True

@@ -347,196 +347,158 @@ class BaseOmjTask(BaseTask):
             return True
         else:
             return False
+
     def in_home_and_back(self):
+        """确保回到可操作的庭院，失败时让调用方决定是否重试。"""
+        return self.In_Home() or self.Back_Home()
 
-        if self.In_Home():
-            self.log_info("在主页")
-        else:
-            self.log_info("不在主页")
-            self.Back_Home()
-        return True
-    def In_Home(self):
-        want = self.find_one(["Daily_New_Cancel"],
-                             threshold=0.8,
-                             box=self.box_of_screen(0.57, 0.12, 0.66, 0.24))
-        if want:
-            self.log_info("悬赏封印")
-            if self.wait_click_feature('Daily_New_Cancel', threshold=0.7,
-                                       box=self.box_of_screen(0.57, 0.12, 0.66, 0.24),
-                                       raise_if_not_found=False, time_out=3, after_sleep=1):
-                self.log_info("关闭悬赏封印")
-                self.sleep(1)
-        idle = self.find_one(["Home_Idle_setting","Home_Idle_Chat"], threshold=0.75,
-                             box=self.box_of_screen(0.01, 0.02, 0.26, 0.15))
-        if idle:
-            self.log_info("闲庭模式")
-            if self.wait_click_feature('Home_Idle_Back', threshold=0.7,
-                                           box=self.box_of_screen(0.01, 0.02, 0.26, 0.15),
-                                           raise_if_not_found=False, time_out=3, after_sleep=1):
-                self.log_info("退出闲庭模式")
-                self.sleep(1)
-        self.log_info("寻找町中")
-        fox_town = self.wait_feature('Fox_Home_Explore', threshold=0.8,
-                                     time_out=3, box=self.box_of_screen(0.55, 0.27, 0.63, 0.44),
-                                     raise_if_not_found=False)
-        # fox_town = self.wait_feature('Fox_Home_Feature', threshold=0.9,
-        #                   time_out=3,box=self.box_of_screen(0.22, 0.24, 0.34, 0.57),
-        #                   raise_if_not_found=False)
-        fox_town1 = None
-        if not fox_town:
-            fox_town1 = self.wait_feature('Fox_Home_Explore', threshold=0.8,
-                                          time_out=3, box=self.box_of_screen(0.39, 0.18, 0.91, 0.63),
-                                          raise_if_not_found=False)
-            # fox_town1 = self.wait_feature('Fox_Home_Feature', threshold=0.9,
-            #                           time_out=3,box=self.box_of_screen(0.11, 0.16, 0.62, 0.7),
-            #                           raise_if_not_found=False)
-        town = town1 = None
-        if fox_town or fox_town1:
-            self.home_ui = 2
-            self.log_info("Fox")
-            town, town1 = fox_town, fox_town1
-        else:
-            if not (town := self.wait_feature('Home_Town', threshold=0.8,
-                          time_out=3,box=self.B('Home_Town'),
-                          raise_if_not_found=False)):
-                town = self.find_feature('Home_Explore', threshold=0.8, box=self.B('Home_Explore'))
-            if not town:
-                town1 = self.find_one(["Home_Town", "Home_Explore"], threshold=0.8, box=self.B('Home_Exp'))
-            if town or town1:
-                self.home_ui = 1
-                self.log_info("Home")
-        self.sleep(1)
-        home = self.find_one(["Home_Store","Home_Shikigami_Chronicles","YinYang_Lodge"], threshold=0.75, box=self.B('bottom'))
+    def _home_position(self):
+        """先查两套皮肤的正常位置，再扩大范围。未识别到庭院时返回 None。"""
+        skins = (1, 2) if self.home_ui == 1 else (2, 1)
+        for position in ('normal', 'offset'):
+            for skin in skins:
+                if self._matches_home_skin(skin, wide=position == 'offset'):
+                    self.home_ui = skin
+                    return position
+        return None
 
+    def _matches_home_skin(self, skin, wide):
+        if skin == 2:
+            box = (self.box_of_screen(0.39, 0.18, 0.91, 0.63) if wide else
+                   self.box_of_screen(0.55, 0.27, 0.63, 0.44))
+            return bool(self.find_one('Fox_Home_Explore', threshold=0.8, box=box))
+        return any(self.find_one(name, threshold=0.8, box=self.B('Home_Exp' if wide else name))
+                   for name in ('Home_Town', 'Home_Explore'))
 
-
-
-        if town and home:
-            self.log_info("主页")
+    def _home_menu_visible(self):
+        if self.find_one('YinYang_Lodge', threshold=0.75, box=self.B('YinYang_Lodge')):
             return True
-        elif town and (not home):
-            self.log_info("卷轴没有打开")
-            self.sleep(0.5)
-            self.click_relative(0.94, 0.89,after_sleep=1)
-            if  self.find_one(["Home_Store","Home_Shikigami_Chronicles","YinYang_Lodge"], threshold=0.75, box=self.B('bottom')):
-                return True
-        elif town1 and home:
-            if self.reset():
-                return True
-        elif town1 and (not home):
-            self.log_info("卷轴没有打开,而且角色位置不是很对")
-            self.sleep(0.5)
-            self.click_relative(0.94, 0.89,after_sleep=1)
-            if home := self.find_one(["Home_Store","Home_Shikigami_Chronicles","YinYang_Lodge"], threshold=0.75, box=self.B('bottom')):
-                if self.reset():
-                    return True
-        elif home:
-            if self.reset():
-                return True
+        bottom = self.B('bottom')
+        return any(self.find_one(name, threshold=0.75, box=bottom)
+                   for name in ('Home_Store', 'Home_Shikigami_Chronicles'))
+
+    def _ensure_home_menu(self):
+        if self._home_menu_visible():
+            return True
+        # 切换页面时底部菜单可能比庭院入口晚出现，避免把已展开的卷轴收起。
+        if self.wait_until(self._home_menu_visible, time_out=1, settle_time=0):
+            return True
+        self.log_info("展开庭院卷轴")
+        self.click_relative(0.94, 0.89, after_sleep=0.5)
+        return bool(self.wait_until(self._home_menu_visible, time_out=2, settle_time=0))
+
+    def In_Home(self):
+        """处理庭院遮挡、卷轴和角色偏移，确认庭院已可操作。"""
+        if cancel := self.find_one('Daily_New_Cancel', threshold=0.8,
+                                   box=self.box_of_screen(0.57, 0.12, 0.66, 0.24)):
+            self.click_rect_random(cancel)
+            self.log_info("关闭悬赏封印")
+
+        idle_box = self.box_of_screen(0.01, 0.02, 0.26, 0.15)
+        if any(self.find_one(name, threshold=0.75, box=idle_box)
+               for name in ('Home_Idle_setting', 'Home_Idle_Chat')):
+            if not self.wait_click_feature('Home_Idle_Back', threshold=0.7, box=idle_box,
+                                           raise_if_not_found=False, time_out=3, after_sleep=1):
+                return False
+            self.log_info("退出闲庭模式")
+
+        position = self._home_position()
+        if position is None:
+            # 只有底部菜单可见时，沿用进出阴阳寮的方式复位。
+            return self._home_menu_visible() and self.reset()
+        if not self._ensure_home_menu():
+            return False
+        return position == 'normal' or self.reset()
+
+    def _click_home_navigation(self, feature):
+        if button := self.find_one(feature, box=self.B(feature), threshold=0.8):
+            self.click_rect_random(button)
+            self.log_info(f"点击 {feature}")
+            return True
         return False
-       
+
     def Back_Home(self):
-        """快速路径：Home_Button → Back → Home_Button。"""
-        self.log_info('进入backhome')
-        if btns := self.find_feature('Home_Button', box=self.B('Home_Button'), threshold=0.8):
-            self.click_rect_random(btns[0])
-            # self.click(btns[0], after_sleep=2)
-            self.log_info('点击 Home_Button')
+        """依次尝试快捷返回、清理弹窗、恢复登录。"""
+        for index, feature in enumerate(('Home_Button', 'Back', 'Home_Button')):
+            if index:
+                self.sleep(0.3)
+            if not self._click_home_navigation(feature):
+                continue
             if self.In_Home():
                 return True
-            else:
-                if self.wait_click_feature('Confirm_Ocr', threshold=0.8,
-                                               time_out=3, box=self.box_of_screen(0.45, 0.41, 0.74, 0.75),
-                                               raise_if_not_found=False):
-                    self.log_warning("点击确认")
-        self.sleep(0.3)
-        if btns := self.find_feature('Back', box=self.B('Back'), threshold=0.8):
-            self.click_rect_random(btns[0])
-            # self.click(btns[0], after_sleep=0.5)
-            self.log_info('点击 Back')
-            if self.In_Home():
-                return True
-            else:
-                if self.wait_click_feature('Confirm_Ocr', threshold=0.8,
-                                           time_out=3, box=self.box_of_screen(0.45, 0.41, 0.74, 0.75),
-                                           raise_if_not_found=False):
-                    self.log_warning("点击确认")
-        self.sleep(0.3)
-        if btns := self.find_feature('Home_Button', box=self.B('Home_Button'), threshold=0.8):
-            self.click_rect_random(btns[0])
-            self.log_info('点击 Home_Button')
-            if self.In_Home():
-                return True
+            if self.wait_click_feature('Confirm_Ocr', threshold=0.8, time_out=3,
+                                       box=self.box_of_screen(0.45, 0.41, 0.74, 0.75),
+                                       raise_if_not_found=False, after_sleep=1):
+                if self.In_Home():
+                    return True
+
         if self.Back_Home_loop():
             return True
-        else:
-            self.log_warning("无法回到主页，可能出现未知错误，尝试重启")
-        if self.wait_until(
-                    condition=lambda:self.base_scene(),
-                                        time_out=60,pre_action=lambda : self.log_page(),raise_if_not_found=False
-                ):
-            self.logged_in = True
-            self.log_info("游戏启动成功")
-        else:
-            self.log_warning("出现未知错误！重启")
-            self.restart_game()
-            if self.wait_until(
-                    condition=lambda: self.base_scene(),
-                    time_out=120, pre_action=lambda: self.log_page(), raise_if_not_found=False
-            ):
-                self.logged_in = True
+
+        self.log_warning("无法回到主页，尝试恢复登录")
+        if self._recover_home(60):
+            return True
+        self.log_warning("恢复失败，尝试重启游戏")
+        if self.restart_game() and self._recover_home(120):
+            return True
+        self.log_warning("无法恢复，请手动查看情况")
+        return False
+
+    def _try_back(self):
+        """每帧只处理一个弹窗或返回按钮。"""
+        for feature in ('Daily_New_Cancel', 'Cancel_Old'):
+            if button := self.find_one(feature, box=self.B('Cancel_Box'), threshold=0.8):
+                self.click_rect_random(button)
+                self.log_info("关闭弹窗")
                 return True
-            else:
-                self.log_warning("无法恢复，请手动查看情况")
-                return False
+        return self._click_home_navigation('Back') or self._click_home_navigation('Home_Button')
 
     def Back_Home_loop(self):
-        """顽固路径：循环消弹窗直到回到主页。"""
-        self.log_info('进入backhome循环')
-
-        cancel_box = self.box_of_screen(0.5, 0, 1, 0.5)
+        last_action = time.monotonic()
 
         def try_back():
-            if btns := self.find_feature('Daily_New_Cancel',
-                                          box=cancel_box, threshold=0.8):
-                self.click_rect_random(btns[0])
-                self.log_info('关闭弹窗')
-                return
-            elif btns := self.find_feature( 'Cancel_Old',
-                                          box=cancel_box, threshold=0.8):
-                self.click_rect_random(btns[0])
-                self.log_info('关闭弹窗')
-                return
-            elif btns := self.find_feature('Back', box=self.B('Back'), threshold=0.8):
-                self.click_rect_random(btns[0])
-                self.log_info('点击 Back')
-                return
-            elif btns := self.find_feature('Home_Button', box=self.B('Home_Button'), threshold=0.8):
-                self.click_rect_random(btns[0])
-                self.log_info('点击 Home_Button')
-            else:
-                #如果卡在战斗失败 点击应该有用
-                self.click_relative(0.2,0.2,after_sleep=0.1)
+            nonlocal last_action
+            if self._try_back():
+                last_action = time.monotonic()
+            elif time.monotonic() - last_action >= 2:
+                # 先等页面过渡完成，仍无按钮时尝试跳过战斗结算。
                 self.click_relative(0.2, 0.2, after_sleep=0.1)
-        return self.wait_until(
-            self.In_Home,
-            time_out=40,
-            post_action=try_back,
-            raise_if_not_found=False,
-        )
+                self.click_relative(0.2, 0.2, after_sleep=0.1)
+                last_action = time.monotonic()
+            else:
+                self.sleep(0.2)
+
+        return bool(self.wait_until(self.In_Home, time_out=40, post_action=try_back,
+                                    raise_if_not_found=False))
+
+    def _recover_home(self, time_out):
+        def recover():
+            # 探索页也能通过 base_scene()，需要先处理返回按钮。
+            if not self._try_back():
+                self.log_page()
+
+        if not self.wait_until(self.In_Home, time_out=time_out, post_action=recover,
+                               raise_if_not_found=False):
+            return False
+        self.logged_in = True
+        self.log_info("已恢复到主页")
+        return True
 
     def reset(self):
-        """从阴阳寮返回主页。"""
-        self.log_info("寻从阴阳寮返回主页")
-        if not self.wait_click_feature('YinYang_Lodge', threshold=0.7,
-                                        box=self.B('YinYang_Lodge'),
-                                        raise_if_not_found=False, time_out=6, after_sleep=1):
+        """通过阴阳寮复位角色，重新检测位置和卷轴，避免递归调用 In_Home。"""
+        if not self.wait_click_feature('YinYang_Lodge', threshold=0.7, box=self.B('YinYang_Lodge'),
+                                       raise_if_not_found=False, time_out=6, after_sleep=1):
             self.log_warning("找不到YinYang_Lodge")
             return False
         self.info_set("步骤", "进入YinYang_Lodge")
-        self.wait_click_feature('Home_Button', threshold=0.8, box=self.B('Home_Button'),
-                                after_sleep=2,time_out=5,raise_if_not_found=False)
-        return True
+        if not self.wait_click_feature('Home_Button', threshold=0.8, box=self.B('Home_Button'),
+                                       raise_if_not_found=False, time_out=5, after_sleep=1):
+            self.log_warning("找不到Home_Button")
+            return False
+        if not self.wait_until(lambda: self._home_position() == 'normal', time_out=3):
+            self.log_warning("未确认庭院角色已复位")
+            return False
+        return self._ensure_home_menu()
 
     def in_store(self):
         self.log_info('进入判断')

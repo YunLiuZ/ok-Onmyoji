@@ -133,7 +133,7 @@ class ExplorationTask(BuffBattleTask):
                                         raise_if_not_found=False, time_out=3, after_sleep=0.5)):
                 if (self.wait_click_feature('Exploration_Battle', threshold=0.7,
                                             box=self.box_of_screen(0.16, 0.22, 1.0, 0.88),
-                                            raise_if_not_found=False, time_out=2, after_sleep=0.5)):
+                                            raise_if_not_found=False, time_out=1, after_sleep=0.5)):
                     self.log_info("第一次没点到")
                     self.log_info("进入战斗")
                     if self.count == 1:
@@ -224,12 +224,12 @@ class ExplorationTask(BuffBattleTask):
                     self.log_warning("找不到Back")
                 if self.ocr_and_click("确认", 1, box=self.box_of_screen(0.53, 0.5, 0.68, 0.62)):
                     self.log_info("点击确认")
-            else:
-                if self.count <= self.AttackNumber:
-                    if self.ocr_and_click(["邀请", "继续"], box=self.box_of_screen(0.34, 0.39, 0.67, 0.66)):
-                        self.ocr_and_click("确定", box=self.box_of_screen(0.34, 0.39, 0.67, 0.66))
-                    else:
-                        break
+
+            if self.count <= self.AttackNumber:
+                if self.ocr_and_click(["邀请", "继续"], box=self.box_of_screen(0.34, 0.39, 0.67, 0.66)):
+                    self.ocr_and_click("确定", box=self.box_of_screen(0.34, 0.39, 0.67, 0.66))
+                else:
+                    break
 
 
         if self.ocr_and_click("取消",box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):

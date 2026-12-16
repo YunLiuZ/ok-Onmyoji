@@ -116,7 +116,7 @@ config = {
                 'github': 'https://github.com/YunLiuZ/ok-Onmyoji',
             }
         },
-    'screenshots_folder': "screenshots", #截图存放目录, 每次重新启动会清空目录
+    'screenshots_folder': f"screenshots/instance_{_instance_id}",
     'custom_tabs': [
         ['src.ui.MyTab', 'MyTab'],
         ['src.ui.ScheduleTab', 'ScheduleTab'],
@@ -173,9 +173,9 @@ config = {
         ["src.tasks.RestartGameTask", "RestartGameTask"],
         ["ok", "DiagnosisTask"],
         ["src.tasks.TaskLoop", "TaskLoop"],
+        ["src.tasks.AutoScheduleRunner", "TimedTask"],
     ],
-    'trigger_tasks': [  # 后台自动运行的调度任务
-        ["src.tasks.AutoScheduleRunner", "ScheduleRunner"],
+    'trigger_tasks': [
         # ["src.tasks.AutoRecover", "AutoRecover"],
         # ["src.tasks.AutoLoginTask", "AutoLoginTask"],
 

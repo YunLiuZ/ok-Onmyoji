@@ -159,6 +159,127 @@ msgstr "活动-战斗-当期爬塔"
 msgid "活动-战斗-超鬼王"
 msgstr "活动-战斗-超鬼王"
 
+# Scheduled tasks
+
+msgid "定时任务"
+msgstr "定时任务"
+
+msgid "添加后自动生效。请保持程序运行，可以切换页面。其他任务运行时，定时任务会排队等待。"
+msgstr "添加后自动生效。请保持程序运行，可以切换页面。其他任务运行时，定时任务会排队等待。"
+
+msgid "每天重复"
+msgstr "每天重复"
+
+msgid "添加定时任务"
+msgstr "添加定时任务"
+
+msgid "停止任务"
+msgstr "停止任务"
+
+msgid "待执行"
+msgstr "待执行"
+
+msgid "定时已开启 · 待执行 {count} 项"
+msgstr "定时已开启 · 待执行 {count} 项"
+
+msgid "请选择未来的时间"
+msgstr "请选择未来的时间"
+
+msgid "该任务在这个时间已有预约"
+msgstr "该任务在这个时间已有预约"
+
+msgid "暂无定时任务"
+msgstr "暂无定时任务"
+
+msgid "每天"
+msgstr "每天"
+
+msgid "仅一次"
+msgstr "仅一次"
+
+msgid "执行中"
+msgstr "执行中"
+
+msgid "执行成功"
+msgstr "执行成功"
+
+msgid "执行失败"
+msgstr "执行失败"
+
+msgid "已停止"
+msgstr "已停止"
+
+msgid "未能启动"
+msgstr "未能启动"
+
+# Script windows
+
+msgid "多开管理"
+msgstr "多开管理"
+
+msgid "勾选要打开的脚本窗口。已运行的编号会自动跳过，备注和勾选会自动保存。"
+msgstr "勾选要打开的脚本窗口。已运行的编号会自动跳过，备注和勾选会自动保存。"
+
+msgid "全选"
+msgstr "全选"
+
+msgid "一键启动"
+msgstr "一键启动"
+
+msgid "取消待启动"
+msgstr "取消待启动"
+
+msgid "关闭选中"
+msgstr "关闭选中"
+
+msgid "编号"
+msgstr "编号"
+
+msgid "账号备注"
+msgstr "账号备注"
+
+msgid "窗口状态"
+msgstr "窗口状态"
+
+msgid "操作"
+msgstr "操作"
+
+msgid "添加备注"
+msgstr "添加备注"
+
+msgid "当前窗口"
+msgstr "当前窗口"
+
+msgid "运行中"
+msgstr "运行中"
+
+msgid "未启动"
+msgstr "未启动"
+
+msgid "启动中"
+msgstr "启动中"
+
+msgid "启动失败"
+msgstr "启动失败"
+
+msgid "等待启动"
+msgstr "等待启动"
+
+msgid "权限不足"
+msgstr "权限不足"
+
+msgid "查看"
+msgstr "查看"
+
+msgid "启动"
+msgstr "启动"
+
+msgid "运行中 {count} / {total}"
+msgstr "运行中 {count} / {total}"
+
+msgid "确认关闭脚本窗口 {numbers}？这些窗口中的任务将停止，游戏保持运行。"
+msgstr "确认关闭脚本窗口 {numbers}？这些窗口中的任务将停止，游戏保持运行。"
+
 msgid "Tickets"
 msgstr "结界挑战票"
 

@@ -409,3 +409,124 @@ msgstr "Event Tower"
 
 msgid "活动-战斗-超鬼王"
 msgstr "Uber Boss"
+
+# Scheduled tasks
+
+msgid "定时任务"
+msgstr "Scheduled Tasks"
+
+msgid "添加后自动生效。请保持程序运行，可以切换页面。其他任务运行时，定时任务会排队等待。"
+msgstr "Schedules are active as soon as you add them. Keep the app open on any page. If another task is running, scheduled tasks will wait."
+
+msgid "每天重复"
+msgstr "Repeat daily"
+
+msgid "添加定时任务"
+msgstr "Schedule task"
+
+msgid "停止任务"
+msgstr "Stop task"
+
+msgid "待执行"
+msgstr "Upcoming"
+
+msgid "定时已开启 · 待执行 {count} 项"
+msgstr "Scheduling active · Upcoming tasks: {count}"
+
+msgid "请选择未来的时间"
+msgstr "Choose a time in the future."
+
+msgid "该任务在这个时间已有预约"
+msgstr "This task is already scheduled for that time."
+
+msgid "暂无定时任务"
+msgstr "No upcoming tasks"
+
+msgid "每天"
+msgstr "Daily"
+
+msgid "仅一次"
+msgstr "Once"
+
+msgid "执行中"
+msgstr "Running"
+
+msgid "执行成功"
+msgstr "Completed"
+
+msgid "执行失败"
+msgstr "Failed"
+
+msgid "已停止"
+msgstr "Stopped"
+
+msgid "未能启动"
+msgstr "Could not start"
+
+# Script windows
+
+msgid "多开管理"
+msgstr "Script windows"
+
+msgid "勾选要打开的脚本窗口。已运行的编号会自动跳过，备注和勾选会自动保存。"
+msgstr "Select the script windows to start. Running windows are skipped. Notes and selections are saved automatically."
+
+msgid "全选"
+msgstr "Select all"
+
+msgid "一键启动"
+msgstr "Start selected"
+
+msgid "取消待启动"
+msgstr "Cancel queued"
+
+msgid "关闭选中"
+msgstr "Close selected"
+
+msgid "编号"
+msgstr "ID"
+
+msgid "账号备注"
+msgstr "Account note"
+
+msgid "窗口状态"
+msgstr "Status"
+
+msgid "操作"
+msgstr "Action"
+
+msgid "添加备注"
+msgstr "Add a note"
+
+msgid "当前窗口"
+msgstr "This window"
+
+msgid "运行中"
+msgstr "Running"
+
+msgid "未启动"
+msgstr "Stopped"
+
+msgid "启动中"
+msgstr "Starting"
+
+msgid "启动失败"
+msgstr "Failed to start"
+
+msgid "等待启动"
+msgstr "Queued"
+
+msgid "权限不足"
+msgstr "Access denied"
+
+msgid "查看"
+msgstr "Show"
+
+msgid "启动"
+msgstr "Start"
+
+msgid "运行中 {count} / {total}"
+msgstr "Running {count} / {total}"
+
+msgid "确认关闭脚本窗口 {numbers}？这些窗口中的任务将停止，游戏保持运行。"
+msgstr "Close script windows {numbers}? Their tasks will stop. The games will stay open."

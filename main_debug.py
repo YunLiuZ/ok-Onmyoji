@@ -4,6 +4,9 @@ import ok
 from src.config import config
 
 if __name__ == '__main__':
+    from src.instances import claim_instance
+    _instance_guard = claim_instance(config["instance_id"])
+
     class Id_f(logging.Filter):
         def filter(self, record):
             msg = record.getMessage()

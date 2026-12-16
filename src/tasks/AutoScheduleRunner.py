@@ -1,192 +1,107 @@
-"""后台调度器：按用户配置的时间表自动执行任务。"""
-import json
-import os
-import re
-from src.tasks.BaseOmjTask import BaseOmjTask
+"""按本地时间预约任务。定时表只由 UI 线程读写，游戏操作交给执行器。"""
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ok import TriggerTask
+from ok import TaskDisabledException
 from ok.util.config import Config
-from src.globals import ALL_TASK_NAMES, TASK_MAP
+
+from src.globals import TASK_MAP
+from src.tasks.BaseOmjTask import BaseOmjTask
 
 
-# ---- 文件路径 ----
-def _cfg_path(filename):
-    return os.path.join(Config.config_folder, filename)
+@dataclass(frozen=True)
+class Schedule:
+    name: str
+    when: datetime
+    daily: bool = False
 
-CONFIG_FILE = _cfg_path("schedule_runner.json")       # 唯一数据源：{任务: {enabled, last_run, interval, next_run}}
-
-
-# ---- 解析工具 ----
-def parse_time(s):
-    """ "YYYY.M.D HH:MM" → datetime，失败返回 None """
-    try:
-        date_part, time_part = str(s).strip().split()
-        y, m, d = [int(x) for x in date_part.split(".")]
-        h, mi = [int(x) for x in time_part.split(":")]
-        return datetime(y, m, d, h, mi)
-    except (ValueError, IndexError):
-        return None
-
-def parse_interval(s):
-    """ "H:MM" → 分钟数 """
-    try:
-        s = str(s).strip()
-        if ":" in s:
-            h, m = s.split(":")
-            return max(1, int(h.strip() or 0) * 60 + int(m.strip() or 0))
-        return max(1, int(float(s)) * 60)
-    except (ValueError, IndexError):
-        return 60
-
-def fmt_time(dt):
-    """ datetime → "2026.7.14 15:35" """
-    return f"{dt.year}.{dt.month}.{dt.day} {dt.hour}:{dt.minute:02d}"
-
-def calc_next(last_run_str, interval_str):
-    """ 下次运行 = last_run + interval，跳过已过时间点 """
-    last = parse_time(last_run_str)
-    if last is None:
-        return None
-    m = parse_interval(interval_str)
-    nr = last + timedelta(minutes=m)
-    if nr <= datetime.now():
-        elapsed = (datetime.now() - last).total_seconds()
-        nr = last + timedelta(minutes=int(elapsed / (m * 60) + 1) * m)
-    return nr
+    def next_daily(self, now):
+        when = datetime.combine(now.date(), self.when.time())
+        if when <= now:
+            when += timedelta(days=1)
+        return Schedule(self.name, when, True)
 
 
-# ---- 默认配置 ----
-def _default_schedules():
-    return {n: {"enabled": False, "last_run": "2000.1.1 0:0", "interval": "24:0",
-                "next_run": "2000.1.1 0:0"} for n in ALL_TASK_NAMES}
+class ScheduleBook:
+    def __init__(self, now):
+        # 保留旧间隔配置，不把过去的调度自动转成新预约。
+        self.config = Config("TimedSchedules", {"entries": []})
+        self.entries = []
+        minute = now.replace(second=0, microsecond=0)
+        for item in self.config["entries"]:
+            try:
+                entry = Schedule(item["name"], datetime.strptime(item["when"], "%Y-%m-%d %H:%M"),
+                                 item["daily"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not isinstance(entry.name, str) or entry.name not in TASK_MAP or not isinstance(entry.daily, bool):
+                continue
+            # 关闭程序期间错过的任务不补跑。当前这一分钟仍可以执行。
+            if entry.when < minute:
+                if not entry.daily:
+                    continue
+                entry = entry.next_daily(minute - timedelta(minutes=1))
+            if entry not in self.entries:
+                self.entries.append(entry)
+        self._save()
+
+    def _save(self):
+        self.entries.sort(key=lambda entry: entry.when)
+        self.config["entries"] = [
+            {"name": e.name, "when": e.when.strftime("%Y-%m-%d %H:%M"), "daily": e.daily}
+            for e in self.entries
+        ]
+
+    def add(self, entry):
+        if any(e.name == entry.name and e.when.time() == entry.when.time()
+               and (e.daily or entry.daily or e.when == entry.when) for e in self.entries):
+            return False
+        self.entries.append(entry)
+        self._save()
+        return True
+
+    def remove(self, entry):
+        self.entries.remove(entry)
+        self._save()
+
+    def take_due(self, now):
+        if not self.entries or self.entries[0].when > now:
+            return None
+        entry = self.entries.pop(0)
+        if entry.daily:
+            self.entries.append(entry.next_daily(now))
+        self._save()
+        return entry
 
 
-# ---- JSON 读写 ----
-def _load_cfg():
-    try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {"schedules": _default_schedules()}
-
-def _save_cfg(data):
-    os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
-    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-
-
-class ScheduleRunner(TriggerTask,BaseOmjTask):
+class TimedTask(BaseOmjTask):
+    """到点后按普通一次性任务启动，沿用子任务的登录检查和配置。"""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.name = "后台调度器"
-        self.description = "按设定的时间表自动执行日常任务"
-        self.trigger_count = 0
-        self.default_config = {'_enabled': True}
-        self.default_config.update({"轮询间隔(秒)": 1 })
-        self.config_description.update({"轮询间隔(秒)": "检查间隔，默认 1 秒。"})
-
-    def enable(self):
-        super().enable()
-        # 如果设备未连接，通过 StartController 启动游戏（和 onetime 任务行为一致）
-        if self.executor.device_manager and not self.executor.device_manager.device_connected():
-            from ok import og
-            og.app.start_controller.start()
-        self.executor.start()          # 确保 executor 线程启动
-
-    def on_create(self):
-        super().on_create()
-        self.trigger_interval = self.config.get("轮询间隔(秒)", 1)
-        # 每次启动强制关闭，不记住上次勾选状态
-        self._enabled = False
-        self.config['_enabled'] = False
-
-    # ==================== 主循环 ====================
+        self.name = "定时任务"
+        self.visible = False
+        self.target = None
+        self.result = ""
 
     def run(self):
-        """
-        now >= next_run → 执行 → 更新 last_run 和 next_run。
-        """
-        self.trigger_count += 1
-        self.log_debug(f'MyTriggerTask run {self.trigger_count}')
-        now = datetime.now()
-        cfg = _load_cfg()
-        schedules = cfg.get("schedules", _default_schedules())
-        changed = False
-        self.log_info(f"{fmt_time(now)},{self.trigger_interval}")
-        if self.logged_in is False:
-            self.log_info("没登陆等待登录")
-            if not self.wait_until(condition=lambda: self.base_scene(),
-                                   time_out=120, pre_action=lambda: self.log_page(), raise_if_not_found=False):
-                self.log_warning("登录失败，请检查环境")
-                return False
-        for name, s in schedules.items():
-            if not s.get("enabled") or name not in TASK_MAP:
-                continue
-            self.log_info(f"{name},{s.get('next_run', '未设置')}")
-            next_run = parse_time(s.get("next_run", ""))
-            if next_run is None:
-                continue
-
-            if now >= next_run:                                    # 时间到了
-                from ok import og
-                if not og.my_app.logged_in:
-                    self.log_info(f"  {name}: 未登录，跳过（等待 AutoLoginTask）")
-                    continue                                     # 不更新 next_run，下一轮再试
-                s["last_run"] = fmt_time(now)
-
-                next_time = now + timedelta(
-                    minutes=parse_interval(
-                        s.get("interval", "6:0")
-                    )
-                )
-
-                s["next_run"] = fmt_time(next_time)
-
-                changed = True
-                ok = self._execute_task(name)
-                if not ok:
-                    self.log_warning(
-                        f"[{name}] 执行失败"
-                    )
-
-                # 立即保存，让UI马上看到
-                _save_cfg(cfg)
-                # ok = self._execute_task(name)                     # → 执行
-                # if ok:                                           # 成功才更新
-                #     s["last_run"] = fmt_time(now)
-                #     s["next_run"] = fmt_time(now + timedelta(
-                #         minutes=parse_interval(s.get("interval", "6:0"))))
-                #     changed = True
-                # elif og.my_app.fail_count.get(name, 0) >= 2:
-                #     self.log_warning(f"[{name}] 第二次执行失败，取消调度")
-                #     s["enabled"] = False
-                #     og.my_app.fail_count[name] = 0
-                #     changed = True
-                # else:
-                #     self.log_info(f"  {name}: 执行失败，next_run 保持不变，下轮重试")
-
-        if changed:
-            _save_cfg(cfg)                                         # 持久化
-        return changed
-
-    # ==================== 执行任务 ====================
-
-    def _execute_task(self, name: str):
-        task_cls = TASK_MAP.get(name)
-        if task_cls is None:
-            return False
+        if self.target not in TASK_MAP:
+            return
+        self._clear_flags()
+        self.log_info(f"[定时任务] 开始执行 {self.tr(self.target)}")
+        self.info_set(self.tr("定时任务"), self.tr(self.target))
         try:
-            t = task_cls(self.executor, self._app)
-            t.after_init(executor=self.executor, scene=self.scene)
-            ok = t.run_safe()
-            if not ok:
-                from ok import og
-                og.my_app.schedule_failed = True  # 调度器额外标记
-            return ok
-        except Exception as e:
-            self.log_error(f"[调度] {name} 执行异常", e)
-            from ok import og
-            og.my_app.schedule_failed = True
-            return False
+            task = TASK_MAP[self.target](self.executor, self._app)
+            task.after_init(executor=self.executor, scene=self.scene)
+            ok = task.run_safe()
+            if not self.enabled:
+                raise TaskDisabledException()
+            self.result = "执行成功" if ok else "执行失败"
+        except TaskDisabledException:
+            if self.enabled:
+                self.disable()
+            self.result = "已停止"
+            raise
+        except Exception:
+            self.result = "执行失败"
+            raise

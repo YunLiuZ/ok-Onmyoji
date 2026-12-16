@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 
 from PySide6.QtCore import QObject
 
 from ok import Logger, get_path_relative_to_exe
+from ok.util.config import Config
 
 logger = Logger.get_logger(__name__)
 
@@ -60,6 +62,11 @@ class Globals(QObject):
 
         from src.state import StateManager
         self.state = StateManager(
-            get_path_relative_to_exe(os.path.join("configs", "daily_state.json"))
+            get_path_relative_to_exe(os.path.join(Config.config_folder, "daily_state.json"))
         )
+
+    def on_show_main_window(self, window):
+        # main.py 和 main_debug.py 按实例写日志，日志页也要读取同一个文件。
+        instance = window.config.get("instance_id", 1)
+        window.log_page.log_file = Path.cwd() / "logs" / str(instance) / "ok-script.log"
 

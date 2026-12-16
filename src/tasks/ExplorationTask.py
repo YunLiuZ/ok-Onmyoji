@@ -404,11 +404,11 @@ class ExplorationTask(BuffBattleTask):
             if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
                                        box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
                 self.log_info('点击探索')
-            # elif (self.ocr_and_click(['二十八'],1,box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))):
-            #     self.log_info('回到探索页面 困二十八')
-            #     if  self.wait_click_ocr(match=re.compile("探索"), time_out=6,
-            #                                box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
-            #         self.log_info('点击探索')
+            elif (self.ocr_and_click(['二十八'],1,box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))):
+                self.log_info('回到探索页面 困二十八')
+                if  self.wait_click_ocr(match=re.compile("探索"), time_out=6,
+                                           box=self.box_of_screen(0.68, 0.79, 0.93, 0.94)):
+                    self.log_info('点击探索')
             elif self.Back_Home():
                 self.Exploration_page()
                 if self.wait_click_ocr(match=re.compile("探索"), time_out=6,
@@ -455,7 +455,7 @@ class ExplorationTask(BuffBattleTask):
                     self.log_info("点击确认")
             else:
                 self.ocr_and_click(['二十八'], 1, box=self.box_of_screen(0.82, 0.62, 0.92, 0.68))
-        if self.ocr_and_click("取消", box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
+        if self.ocr_and_click("取消", time_out=2,box=self.box_of_screen(0.33, 0.55, 0.48, 0.66)):
             self.Back_Home()
             return True
         else:

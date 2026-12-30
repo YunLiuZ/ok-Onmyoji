@@ -57,7 +57,7 @@ class GameEventsBattleTask(BaseBattleTask):
         if self.home_ui == 2:
             self.click_rect_random((0.65, 0.45, 0.68, 0.5))
         else:
-            self.click_rect_random((0.35, 0.29, 0.38, 0.33))
+            self.click_rect_random((0.36, 0.35, 0.38, 0.39))
 
         self.sleep(3)
         for i in range(3):

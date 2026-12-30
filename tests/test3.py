@@ -27,7 +27,7 @@ h, w = frame.shape[:2]
 searches = [
     # ("Lock",  task.box_of_screen(0.86, 0.93, 0.9, 1.0)),
     # ("Home_Shikigami_Chronicles",  task.box_of_screen(0.26, 0.81, 0.94, 0.97)),
-    ("Exploration_Finish_Treasure",  task.box_of_screen(0.36, 0.43, 0.69, 0.83)),
+    ("Exploration_Six",  task.box_of_screen(0, 0.85, 1, 1)),
     # ("Exploration_GoryouRealm",  task.box_of_screen(0.86, 0.93, 0.9, 1.0)),
     
     # ("Areaboss_Not_Lock",   task.box_of_screen(0.86,0.88,1,1)),

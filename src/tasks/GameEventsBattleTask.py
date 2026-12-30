@@ -9,7 +9,7 @@ class GameEventsBattleTask(BaseBattleTask):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = "活动-战斗-当期爬塔"
-        self.description = "2026.12.9爬塔,不支持普通票。支持体力战斗"
+        self.description = "2026.12.30爬塔,不支持普通票。支持体力战斗"
         self.count = 0
 
 
@@ -55,24 +55,24 @@ class GameEventsBattleTask(BaseBattleTask):
 
     def Battle_page1(self):
         if self.home_ui == 2:
-            self.click_rect_random((0.7, 0.41, 0.73, 0.47))
+            self.click_rect_random((0.65, 0.45, 0.68, 0.5))
         else:
             self.click_rect_random((0.35, 0.29, 0.38, 0.33))
 
         self.sleep(3)
         for i in range(3):
 
-            self.click_rect_random((0.84, 0.16, 0.87, 0.21))
+            self.click_rect_random((0.86, 0.13, 0.9, 0.18))
             self.sleep(0.5)
 
-        if self.wait_ocr(match=re.compile("罪狱|试炼|战斗"),
+        if self.wait_ocr(match=re.compile("战斗|安可"),
                          time_out=3,
-                         box=self.box_of_screen(0.14, 0.51, 0.23, 0.83),
+                         box=self.box_of_screen(0.07, 0.37, 0.15, 0.66),
                          raise_if_not_found=False):
             self.sleep(1)
-            self.click_rect_random((0.17, 0.57, 0.21, 0.77))
+            self.click_rect_random((0.09, 0.39, 0.13, 0.61))
         if self.config["ApMode"]:
-            if self.wait_ocr(match=re.compile("罪狱|试炼"),
+            if self.wait_ocr(match=re.compile("安可|合战"),
                                  time_out=3,
                                  box=self.box_of_screen(0,0,0.36,0.11),
                                  raise_if_not_found=False):
@@ -164,16 +164,16 @@ class GameEventsBattleTask(BaseBattleTask):
             self.ap_tickets = int(self.config["ApTickets"])
             self.log_info(f"体力爬塔票数{self.ap_tickets}")
         else:
-            if text := self.ocr(threshold=0.8, box=self.box_of_screen(0.59, 0.01, 0.69, 0.1)):
+            if text := self.ocr(threshold=0.8, box=self.box_of_screen(0.71, 0.01, 0.82, 0.09)):
                 nums = re.findall(r'\d+', text[0].name)
                 self.ap_tickets = int(nums[0]) if nums else 0
                 self.log_info(f"体力爬塔票数{self.ap_tickets}")
         if self.config["Lock Team Enable"]:
             # 解锁状态 准备换队伍
-            self.Lock_team((0.6, 0.88, 0.66, 0.98), lock=False)
+            self.Lock_team((0.58, 0.88, 0.66, 0.97), lock=False)
         else:
             # 不换
-            self.Lock_team((0.61, 0.88, 0.66, 0.99), lock=True)
+            self.Lock_team((0.58, 0.88, 0.66, 0.97), lock=True)
 
         self.count = 0
         if self.is_sleep:

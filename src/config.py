@@ -163,6 +163,7 @@ config = {
         # ── 周常 ──
         ["src.tasks.SecretTask", "SecretTask"],
         ["src.tasks.DuelTask", "DuelTask"],
+        # ["src.tasks.SixRealmsTask", "SixRealmsTask"],
 
         # ── 活动 ──
         ["src.tasks.GameEventsBattleTask", "GameEventsBattleTask"],
